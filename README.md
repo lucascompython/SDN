@@ -302,3 +302,111 @@ h2 -> h1 h3
 h3 -> h1 h2
 *** Results: 0% dropped (6/6 received)
 ```
+
+## Desafio - Firewall à mão
+
+### Implementação
+
+O objetivo consiste em permitir apenas a comunicação ICMP e HTTP entre os hosts `h1` e `h2`, bloqueando o restante tráfego.
+
+Para implementar esta política, instalei nove regras:
+
+- Duas regras ARP, necessárias para a resolução dos endereços MAC.
+- Duas regras ICMP, permitindo a comunicação em ambos os sentidos.
+- Quatro regras TCP, permitindo pedidos e respostas associados à porta 80.
+- Uma regra de descarte para todo o restante tráfego.
+
+As regras de permissão possuem prioridade 100, enquanto a regra de descarte possui prioridade 0, implementando uma política de _default deny_.
+
+### Validação da comunicação ICMP
+
+Output de `pingall`:
+
+```mininet
+mininet> pingall
+*** Ping: testing ping reachability
+h1 -> h2 X
+h2 -> h1 X
+h3 -> X X
+*** Results: 66% dropped (2/6 received)
+```
+
+O resultado confirma que apenas os hosts `h1` e `h2` conseguem comunicar entre si através de ICMP, mantendo o host `h3` isolado.
+
+### Validação da comunicação HTTP
+
+Iniciei um servidor HTTP no host h2, utilizando a porta 80.
+
+```mininet
+h2 python3 -m http.server 80 >/tmp/h2-http.log 2>&1 &
+```
+
+Ao realizar um pedido HTTP a partir de h1, obtive uma resposta bem-sucedida:
+
+```mininet
+mininet> h1 curl -I --max-time 5 http://10.0.0.2
+HTTP/1.0 200 OK
+Server: SimpleHTTP/0.6 Python/3.8.10
+Date: Sat, 05 Dec 2026 18:24:12 GMT
+Content-type: text/html; charset=iso8859-1
+Content-Length: 1150
+```
+
+Ao tentar aceder ao mesmo servidor a partir de h3, a comunicação falhou:
+
+```mininet
+mininet> h3 curl -I --max-time 5 http://10.0.0.2
+curl: (7) Failed to connect to 10.0.0.2 port 80: No route to host
+```
+
+### Validação do bloqueio de outras portas TCP
+
+Para confirmar que a firewall não permite todo o tráfego TCP entre h1 e h2, iniciei um segundo servidor HTTP na porta 8080.
+
+```mininet
+h2 python3 -m http.server 8080 >/tmp/h2-http8080.log 2>&1 &
+```
+
+Confirmei que ambos os servidores estavam ativos:
+
+```mininet
+mininet> h2 ss -ltn
+State    Recv-Q   Send-Q     Local Address:Port     Peer Address:Port
+LISTEN   0        5                0.0.0.0:8080          0.0.0.0:*
+LISTEN   0        5                0.0.0.0:80            0.0.0.0:*
+```
+
+Ao tentar aceder ao servidor na porta 8080, obtive o seguinte resultado:
+
+```mininet
+mininet> h1 curl -I --max-time 5 http://10.0.0.2:8080
+curl: (28) Connection timed out after 5001 milliseconds
+```
+
+Apesar de o servidor estar ativo, não foi possível estabelecer a comunicação, uma vez que a porta 8080 não está contemplada nas regras de permissão da firewall.
+
+### Tabela de fluxos e contadores
+
+```mininet
+sh ovs-ofctl -O OpenFlow13 dump-flows s1
+```
+
+| Prioridade | Protocolo | Origem   | Destino  | Condição adicional | Ação     | Pacotes | Bytes   |
+| ---------- | --------- | -------- | -------- | ------------------ | -------- | ------- | ------- |
+| 100        | ARP       | h1       | h2       | -                  | output:2 | 5       | 210     |
+| 100        | ARP       | h2       | h1       | -                  | output:1 | 5       | 210     |
+| 100        | ICMP      | h1       | h2       | -                  | output:2 | 2       | 196     |
+| 100        | ICMP      | h2       | h1       | -                  | output:1 | 2       | 196     |
+| 100        | TCP       | h1       | h2       | tp_dst=80          | output:2 | 1       | 477     |
+| 100        | TCP       | h2       | h1       | tp_dst=80          | output:1 | 0       | 0       |
+| 100        | TCP       | h2       | h1       | tp_src=80          | output:1 | 4       | 432     |
+| 100        | TCP       | h1       | h2       | tp_src=80          | output:2 | 0       | 0       |
+| 0          | Todos     | Qualquer | Qualquer | -                  | drop     | 477     | 6904540 |
+
+### Conclusão
+
+Os resultados demonstram que é possível implementar uma firewall através de regras OpenFlow, sem recorrer a um controlador externo.
+
+A firewall realiza filtragem de tráfego considerando os endereços IP, as portas do switch, os protocolos e as portas TCP. Trata-se de uma firewall stateless, uma vez que cada pacote é analisado individualmente, sem manter informação sobre o estado das ligações.
+
+A identificação do tráfego HTTP é efetuada através da porta TCP 80, não sendo realizada uma análise do conteúdo do protocolo aplicacional.
