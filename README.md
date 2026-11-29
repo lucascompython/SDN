@@ -136,7 +136,7 @@ Em vez de executar as 27 combinações possíveis, optei por realizar sete exper
 
 Mantendo a largura de banda em 10 Mbit/s e o atraso em 20 ms, verificámos que o débito TCP diminui significativamente com o aumento da perda de pacotes.
 
-![grafico de perdas](./graphs/perdas.png)
+![grafico de perdas](./imgs/perdas.png)
 
 | Perda configurada | Débito TCP  | Reducção do débito |
 | ----------------- | ----------- | ------------------ |
@@ -150,7 +150,7 @@ O TCP interpreta a perda de pacotes como um possível sinal de congestionamento,
 
 Mantendo a largura de banda em 10 Mbit/s e a perda em 0%, obtivemos os seguintes resultados:
 
-![grafico atraso](./graphs/atraso.png)
+![grafico atraso](./imgs/atraso.png)
 
 | Atraso configurado | RTT médio  | Débito TCP  |
 | ------------------ | ---------- | ----------- |
@@ -177,3 +177,128 @@ Mantendo o atraso em 20 ms e a perda em 0%, verificámos que o débito TCP acomp
 O débito medido corresponde a aproximadamente 93% a 96% da largura de banda configurada, enquanto o RTT se manteve próximo dos 40 ms.
 
 Concluímos que, nas condições testadas, a largura de banda limita diretamente o débito máximo da comunicação, a perda de pacotes reduz significativamente o desempenho do TCP e o atraso afeta principalmente o RTT.
+
+## Parte C
+
+### 1. Porque falha o `pingall` em C1? Que política segue o switch quando não tem regras nem controlador?
+
+```mininet
+mininet> pingall
+*** Ping: testing ping reachability
+h1 -> X X
+h2 -> X X
+h3 -> X X
+*** Results: 100% dropped (0/6 received)
+```
+
+O pingall falha porque o switch OpenFlow não possui regras na sua tabela de fluxos nem um controlador responsável pela sua instalação. Assim, o switch não sabe como encaminhar os pacotes recebidos.
+
+### 2. As regras que instalaram em C2 e output do dump-flows com os contadores.
+
+```mininet
+sh ovs-ofctl add-flow s1 in_port=1,actions=output:2
+sh ovs-ofctl add-flow s1 in_port=2,actions=output:1
+```
+
+Estas regras permitem a comunicação entre `h1` e `h2`, mantendo `h3` isolado:
+
+```mininet
+mininet> pingall
+*** Ping: testing ping reachability
+h1 -> h2 X
+h2 -> h1 X
+h3 -> X X
+*** Results: 66% dropped (2/6 received)
+```
+
+Depois, removi as regras anteriores e instalei uma única regra com a ação `NORMAL`:
+
+```mininet
+mininet> sh ovs-ofctl del-flows s1
+mininet> sh ovs-ofctl add-flow s1 actions=normal
+```
+
+Resultado do `pingall` e do `dump-flows`:
+
+```mininet
+mininet> pingall
+*** Ping: testing ping reachability
+h1 -> h2 h3
+h2 -> h1 h3
+h3 -> h1 h2
+*** Results: 0% dropped (6/6 received)
+mininet> sh ovs-ofctl dump-flows s1
+ cookie=0x0, duration=9.009s, table=0, n_packets=20, n_bytes=1512, actions=NORMAL
+```
+
+Na primeira abordagem, definindo explicitamente as portas de entrada e saída dos pacotes, permite apenas a comunicação entre h1 e h2. Na segunda abordagem, a ação NORMAL permite que o Open vSwitch funcione como um switch Ethernet tradicional, aprendendo automaticamente os endereços MAC e permitindo a comunicação entre todos os hosts.
+
+### 3. Em C3, a sequência de mensagens OpenFlow que aparece no Wireshark quando o h1 faz o primeiro ping (procurem PACKET_IN e FLOW_MOD ), e as regras que o controlador instalou.
+
+Iniciei o controlador Ryu com a aplicação `simple_switch_13` e configurei o Mininet para utilizar um controlador remoto através do protocolo OpenFlow 1.3.
+
+#### 3.1 Tabela de fluxos antes do primeiro ping
+
+Antes de realizar qualquer comunicação entre os hosts, executei o comando `sh ovs-ofctl -O OpenFlow13 dump-flows s1` e obtive o seguinte output:
+
+```mininet
+cookie=0x0, duration=10.370s, table=0, n_packets=0, n_bytes=0, priority=0 actions=CONTROLLER:65535
+```
+
+Inicialmente, existe apenas uma regra de prioridade 0, denominada table-miss, que determina que os pacotes que não correspondem a nenhuma outra regra sejam enviados para o controlador.
+
+#### 3.2 Sequência de mensagens OpenFlow
+
+Após executar o comando `h1 ping -c 3 h2`, analisei a captura de tráfego no Wireshark utilizando o filtro `openflow_v4`.
+
+Identifiquei a seguinte sequência de mensagens OpenFlow durante a primeira comunicação entre `h1` e `h2`:
+
+![Wireshark OpenFlow Sequence](./imgs/wireshark.png)
+
+| Nº do pacote | Mensagem OpenFlow | Descrição                                                       |
+| ------------ | ----------------- | --------------------------------------------------------------- |
+| 39           | PACKET_IN         | O switch envia o pedido ARP de h1 ao controlador                |
+| 40           | PACKET_OUT        | O controlador indica ao switch que deve difundir o pedido ARP   |
+| 42           | PACKET_IN         | O switch envia a resposta ARP de h2 ao controlador              |
+| 43           | FLOW_MOD          | O controlador instala uma regra de encaminhamento de h2 para h1 |
+| 45           | PACKET_OUT        | O controlador encaminha a resposta ARP para h1                  |
+| 47           | PACKET_IN         | O primeiro pedido ICMP de h1 é enviado ao controlador           |
+| 48           | FLOW_MOD          | O controlador instala uma regra de encaminhamento de h1 para h2 |
+| 50           | PACKET_OUT        | O controlador encaminha o pedido ICMP para h2                   |
+
+![grafico da sequencia](./imgs/sequencia_openflow.svg)
+
+#### 3.3 Resultados do primeiro ping
+
+```mininet
+64 bytes from 10.0.0.2: icmp_seq=1 ttl=64 time=9.24 ms
+64 bytes from 10.0.0.2: icmp_seq=2 ttl=64 time=0.275 ms
+64 bytes from 10.0.0.2: icmp_seq=3 ttl=64 time=0.079 ms
+```
+
+O primeiro ping apresentou um RTT significativamente superior ao dos seguintes, devido à resolução ARP e à necessidade de comunicar com o controlador para instalar as regras de encaminhamento.
+
+#### 3.4 Regras instaladas pelo controlador
+
+Após o primeiro teste de ping, executei novamente o comando `sh ovs-ofctl -O OpenFlow13 dump-flows s1` e obtive o seguinte output:
+
+```mininet
+cookie=0x0, duration=6.335s, table=0, n_packets=4, n_bytes=336, priority=1,in_port="s1-eth2",dl_src=00:00:00:00:00:02,dl_dst=00:00:00:00:00:01 actions=output:"s1-eth1"
+
+cookie=0x0, duration=6.330s, table=0, n_packets=3, n_bytes=238, priority=1,in_port="s1-eth1",dl_src=00:00:00:00:00:01,dl_dst=00:00:00:00:00:02 actions=output:"s1-eth2"
+
+cookie=0x0, duration=23.017s, table=0, n_packets=3, n_bytes=182, priority=0 actions=CONTROLLER:65535
+```
+
+O controlador instalou duas novas regras de prioridade 1, permitindo a comunicação entre `h1` e `h2`.
+
+Depois, executei `pingall` para testar a conectividade entre todos os hosts, e obtive o seguinte resultado:
+
+```mininet
+mininet> pingall
+*** Ping: testing ping reachability
+h1 -> h2 h3
+h2 -> h1 h3
+h3 -> h1 h2
+*** Results: 0% dropped (6/6 received)
+```
