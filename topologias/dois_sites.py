@@ -24,9 +24,12 @@ topos = {"doissites": DoisSites}
 if __name__ == "__main__":
     setLogLevel("info")
     net = Mininet(topo=DoisSites(n=2, bw=10, delay="20ms"), link=TCLink)
-    net.start()
-    net.pingAll()
-    a1, b1 = net.get("a1", "b1")
-    net.iperf((a1, b1))
-    CLI(net)
-    net.stop()
+    try:
+        net.start()
+        net.pingAll()
+        a1, b1 = net.get("a1", "b1")
+        print(a1.cmd(f"LC_ALL=C ping -c 10 {b1.IP()}"))
+        net.iperf((a1, b1))
+        CLI(net)
+    finally:
+        net.stop()
