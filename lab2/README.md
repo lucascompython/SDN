@@ -167,3 +167,149 @@ Um switch tradicional encaminha automaticamente os pedidos ARP pelas restantes p
 Numa rede SDN, este comportamento pode ser implementado pelo controlador, que recebe pacotes através de mensagens `PACKET_IN`, aprende os endereços MAC e instala as regras OpenFlow necessárias nos switches.
 
 Neste laboratório, como não existe um controlador ligado, implementei manualmente esse comportamento através das regras OpenFlow.
+
+# Parte C - Firewall L3/L4 e depuração
+
+## 1. Ficheiro de regras de s1 e justificação das prioridades
+
+As regras da firewall encontram-se no ficheiro `regras/c_s1.flows`:
+
+```text
+# Permitir ARP
+priority=300,arp,actions=normal
+
+# Permitir ICMP de h1 para h3
+priority=300,icmp,nw_src=10.0.0.1,nw_dst=10.0.0.3,actions=normal
+
+# Permitir HTTP de h1 para h3
+priority=300,tcp,nw_src=10.0.0.1,nw_dst=10.0.0.3,tp_dst=80,actions=normal
+
+# Bloquear o restante trafego IP de h1 para h3
+priority=200,ip,nw_src=10.0.0.1,nw_dst=10.0.0.3,actions=drop
+
+# Permitir o restante trafego da rede
+priority=10,actions=normal
+```
+
+Em s2, utilizei apenas uma regra de encaminhamento normal, presente no ficheiro `regras/c_s2.flows`:
+
+```text
+priority=10,actions=normal
+```
+
+Utilizei três níveis de prioridade:
+
+- **300:** permitir ARP, ICMP e TCP para a porta 80.
+- **200:** bloquear o restante tráfego IPv4 de h1 para h3.
+- **10:** permitir todo o restante tráfego da rede.
+
+As regras de permissão de ICMP e HTTP possuem uma prioridade superior à regra de bloqueio, uma vez que estes pacotes também correspondem ao match `ip`. A regra de prioridade 10 é aplicada apenas quando nenhuma das restantes regras corresponde ao pacote.
+
+Após iniciar os serviços HTTP e Netcat em h3, realizei os seguintes testes:
+
+| Teste                  | Resultado                      |
+| ---------------------- | ------------------------------ |
+| Ping de h1 para h3     | 0% de perda de pacotes         |
+| HTTP de h1 para h3     | Ligação bem-sucedida           |
+| TCP 2222 de h1 para h3 | Timeout                        |
+| Pingall                | 0% de perda de pacotes (12/12) |
+| HTTP de h2 para h3     | Ligação bem-sucedida           |
+
+Os resultados confirmam o funcionamento da política de firewall.
+
+## 2. Saída do ofproto/trace para um pacote permitido e para um bloqueado
+
+**Pacote permitido - TCP para a porta 80:**
+
+```text
+Flow: tcp,in_port=1,vlan_tci=0x0000,dl_src=00:00:00:00:00:01,dl_dst=00:00:00:00:00:03,nw_src=10.0.0.1,nw_dst=10.0.0.3,nw_tos=0,nw_ecn=0,nw_ttl=0,tp_src=0,tp_dst=80,tcp_flags=0
+
+bridge("s1")
+------------
+ 0. tcp,nw_src=10.0.0.1,nw_dst=10.0.0.3,tp_dst=80, priority 300
+    NORMAL
+     -> forwarding to learned port
+
+Final flow: unchanged
+Megaflow: recirc_id=0,eth,tcp,in_port=1,dl_src=00:00:00:00:00:01,dl_dst=00:00:00:00:00:03,nw_src=10.0.0.1,nw_dst=10.0.0.3,nw_frag=no,tp_dst=80
+Datapath actions: 4
+```
+
+O pacote correspondeu à regra de prioridade 300, sendo encaminhado através da ação `NORMAL`.
+
+**Pacote bloqueado - TCP para a porta 2222:**
+
+```text
+Flow: tcp,in_port=1,vlan_tci=0x0000,dl_src=00:00:00:00:00:01,dl_dst=00:00:00:00:00:03,nw_src=10.0.0.1,nw_dst=10.0.0.3,nw_tos=0,nw_ecn=0,nw_ttl=0,tp_src=0,tp_dst=2222,tcp_flags=0
+
+bridge("s1")
+------------
+ 0. ip,nw_src=10.0.0.1,nw_dst=10.0.0.3, priority 200
+    drop
+
+Final flow: unchanged
+Megaflow: recirc_id=0,eth,tcp,in_port=1,nw_src=10.0.0.1,nw_dst=10.0.0.3,nw_frag=no,tp_dst=0x800/0xf800
+Datapath actions: drop
+```
+
+Como não existe uma regra de permissão para a porta 2222, o pacote correspondeu à regra de prioridade 200 e foi descartado.
+
+## 3. Contadores da regra de bloqueio depois dos testes
+
+Após os testes iniciais, obtive os seguintes contadores através do `dump-flows`:
+
+```text
+cookie=0x0, duration=73.186s, table=0, n_packets=2, n_bytes=148, priority=200,ip,nw_src=10.0.0.1,nw_dst=10.0.0.3 actions=drop
+```
+
+A regra de bloqueio descartou dois pacotes, correspondentes a 148 bytes, resultantes da tentativa de ligação TCP à porta 2222.
+
+### Abertura temporária da porta 2222
+
+Para permitir temporariamente o acesso à porta 2222, criei o ficheiro `regras/c_timeout_s1.flows`:
+
+```text
+priority=400,tcp,nw_src=10.0.0.1,nw_dst=10.0.0.3,tp_dst=2222,hard_timeout=30,actions=normal
+```
+
+A prioridade 400 permite que esta regra prevaleça sobre a regra de bloqueio.
+
+Após instalar a regra, consegui estabelecer a ligação:
+
+```text
+mininet> h1 nc -zv -w 2 10.0.0.3 2222
+Connection to 10.0.0.3 2222 port [tcp/*] succeeded!
+```
+
+A regra temporária apresentou os seguintes contadores:
+
+```text
+cookie=0x0, duration=5.310s, table=0, n_packets=4, n_bytes=272, hard_timeout=30, priority=400,tcp,nw_src=10.0.0.1,nw_dst=10.0.0.3,tp_dst=2222 actions=NORMAL
+```
+
+Reiniciei o serviço Netcat em h3, uma vez que este terminou após aceitar a ligação.
+
+Após aguardar 31 segundos, confirmei através do `dump-flows` que a regra temporária tinha sido removida automaticamente e realizei uma nova tentativa de ligação:
+
+```text
+mininet> h1 nc -zv -w 2 10.0.0.3 2222
+nc: connect to 10.0.0.3 port 2222 (tcp) timed out: Operation now in progress
+```
+
+A regra de bloqueio passou a apresentar os seguintes contadores:
+
+```text
+cookie=0x0, duration=156.952s, table=0, n_packets=4, n_bytes=296, priority=200,ip,nw_src=10.0.0.1,nw_dst=10.0.0.3 actions=drop
+```
+
+Ao contrário do `idle_timeout`, o `hard_timeout` remove a regra após um período fixo de tempo, independentemente do tráfego recebido.
+
+## 4. Porque é que bloquear h1 para h3 não impede as respostas de h3 para h1, e em que situação isso seria um problema de segurança?
+
+A regra de bloqueio é unidirecional, uma vez que especifica o endereço IP de origem de h1 (`10.0.0.1`) e o endereço IP de destino de h3 (`10.0.0.3`).
+
+Os pacotes enviados de h3 para h1 possuem os endereços de origem e destino invertidos, pelo que não correspondem à regra de bloqueio e são permitidos pela regra de prioridade 10.
+
+Isto seria um problema de segurança caso h3 estivesse comprometido, uma vez que poderia enviar tráfego não solicitado para h1, sem que a firewall distinguisse esse tráfego das respostas a ligações legítimas.
+
+A firewall implementada é stateless, ou seja, não mantém informação sobre o estado das ligações. Uma firewall stateful permitiria distinguir as respostas pertencentes a ligações estabelecidas de novas ligações não autorizadas.

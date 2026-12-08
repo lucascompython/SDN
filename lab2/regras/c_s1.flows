@@ -1,0 +1,14 @@
+# Permitir ARP
+priority=300,arp,actions=normal
+
+# Permitir ICMP de h1 para h3
+priority=300,icmp,nw_src=10.0.0.1,nw_dst=10.0.0.3,actions=normal
+
+# Permitir HTTP de h1 para h3
+priority=300,tcp,nw_src=10.0.0.1,nw_dst=10.0.0.3,tp_dst=80,actions=normal
+
+# Bloquear o restante trafego IP de h1 para h3
+priority=200,ip,nw_src=10.0.0.1,nw_dst=10.0.0.3,actions=drop
+
+# Permitir o restante trafego da rede
+priority=10,actions=normal

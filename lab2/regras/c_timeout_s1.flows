@@ -1,0 +1,1 @@
+priority=400,tcp,nw_src=10.0.0.1,nw_dst=10.0.0.3,tp_dst=2222,hard_timeout=30,actions=normal
