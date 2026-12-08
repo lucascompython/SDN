@@ -1,0 +1,4 @@
+priority=100,dl_dst=00:00:00:00:00:01,actions=output:1
+priority=100,dl_dst=00:00:00:00:00:02,actions=output:2
+priority=100,dl_dst=00:00:00:00:00:03,actions=output:3
+priority=100,dl_dst=00:00:00:00:00:04,actions=output:3
