@@ -1,0 +1,11 @@
+# Encaminhamento ARP
+table=1,priority=200,arp,actions=flood
+
+# Encaminhamento por MAC de destino
+table=1,priority=100,dl_dst=00:00:00:00:00:01,actions=output:1
+table=1,priority=100,dl_dst=00:00:00:00:00:02,actions=output:2
+table=1,priority=100,dl_dst=00:00:00:00:00:03,actions=output:3
+table=1,priority=100,dl_dst=00:00:00:00:00:04,actions=output:3
+
+# Regra por omissao
+table=1,priority=0,actions=drop

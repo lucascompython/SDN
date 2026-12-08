@@ -313,3 +313,146 @@ Os pacotes enviados de h3 para h1 possuem os endereços de origem e destino inve
 Isto seria um problema de segurança caso h3 estivesse comprometido, uma vez que poderia enviar tráfego não solicitado para h1, sem que a firewall distinguisse esse tráfego das respostas a ligações legítimas.
 
 A firewall implementada é stateless, ou seja, não mantém informação sobre o estado das ligações. Uma firewall stateful permitiria distinguir as respostas pertencentes a ligações estabelecidas de novas ligações não autorizadas.
+
+# Parte D - Várias tabelas e table-miss
+
+## 1. Ficheiros das duas tabelas e dump-flows de s1 com os contadores por tabela
+
+Separei as regras de controlo de acesso e de encaminhamento em duas tabelas OpenFlow.
+
+**Tabela 0 - Controlo de acesso (ACL)**
+
+Ficheiro `regras/d_s1_table0.flows`:
+
+```text
+# Permitir ARP
+table=0,priority=300,arp,actions=goto_table:1
+
+# Permitir ICMP de h1 para h3
+table=0,priority=300,icmp,nw_src=10.0.0.1,nw_dst=10.0.0.3,actions=goto_table:1
+
+# Permitir HTTP de h1 para h3
+table=0,priority=300,tcp,nw_src=10.0.0.1,nw_dst=10.0.0.3,tp_dst=80,actions=goto_table:1
+
+# Bloquear o restante trafego IP de h1 para h3
+table=0,priority=200,ip,nw_src=10.0.0.1,nw_dst=10.0.0.3,actions=drop
+
+# Permitir o restante trafego da rede
+table=0,priority=10,actions=goto_table:1
+```
+
+**Tabela 1 - Encaminhamento por MAC**
+
+Ficheiro `regras/d_s1_table1.flows`:
+
+```text
+# Encaminhamento ARP
+table=1,priority=200,arp,actions=flood
+
+# Encaminhamento por MAC de destino
+table=1,priority=100,dl_dst=00:00:00:00:00:01,actions=output:1
+table=1,priority=100,dl_dst=00:00:00:00:00:02,actions=output:2
+table=1,priority=100,dl_dst=00:00:00:00:00:03,actions=output:3
+table=1,priority=100,dl_dst=00:00:00:00:00:04,actions=output:3
+
+# Regra por omissao
+table=1,priority=0,actions=drop
+```
+
+Em s2, mantive a regra de encaminhamento normal da Parte C.
+
+Após instalar as regras, repeti os testes da firewall:
+
+| Teste                  | Resultado                      |
+| ---------------------- | ------------------------------ |
+| Ping de h1 para h3     | 0% de perda de pacotes         |
+| HTTP de h1 para h3     | Ligação bem-sucedida           |
+| TCP 2222 de h1 para h3 | Timeout                        |
+| Pingall                | 0% de perda de pacotes (12/12) |
+
+Os resultados confirmam que a política de segurança se manteve após a separação das regras em duas tabelas.
+
+**Table-miss**
+
+Substituí a regra de prioridade 0 da tabela 1 pela regra presente no ficheiro `regras/d_table_miss.flows`:
+
+```text
+table=1,priority=0,actions=CONTROLLER:65535
+```
+
+Para testar esta regra, adicionei uma entrada ARP estática correspondente a um endereço IP e MAC inexistentes:
+
+```bash
+h1 arp -s 10.0.0.9 00:00:00:00:00:09
+h1 ping -c 3 10.0.0.9
+```
+
+**Saída final do dump-flows de s1:**
+
+```text
+cookie=0x0, duration=99.117s, table=0, n_packets=19, n_bytes=798, priority=300,arp actions=goto_table:1
+cookie=0x0, duration=99.116s, table=0, n_packets=5, n_bytes=490, priority=300,icmp,nw_src=10.0.0.1,nw_dst=10.0.0.3 actions=goto_table:1
+cookie=0x0, duration=99.116s, table=0, n_packets=6, n_bytes=476, priority=300,tcp,nw_src=10.0.0.1,nw_dst=10.0.0.3,tp_dst=80 actions=goto_table:1
+cookie=0x0, duration=99.116s, table=0, n_packets=2, n_bytes=148, priority=200,ip,nw_src=10.0.0.1,nw_dst=10.0.0.3 actions=drop
+cookie=0x0, duration=99.116s, table=0, n_packets=30, n_bytes=3255, priority=10 actions=goto_table:1
+cookie=0x0, duration=95.157s, table=1, n_packets=19, n_bytes=798, priority=200,arp actions=FLOOD
+cookie=0x0, duration=95.156s, table=1, n_packets=15, n_bytes=1785, priority=100,dl_dst=00:00:00:00:00:01 actions=output:"s1-eth1"
+cookie=0x0, duration=95.156s, table=1, n_packets=6, n_bytes=588, priority=100,dl_dst=00:00:00:00:00:02 actions=output:"s1-eth2"
+cookie=0x0, duration=95.156s, table=1, n_packets=13, n_bytes=1162, priority=100,dl_dst=00:00:00:00:00:03 actions=output:"s1-eth3"
+cookie=0x0, duration=95.155s, table=1, n_packets=4, n_bytes=392, priority=100,dl_dst=00:00:00:00:00:04 actions=output:"s1-eth3"
+cookie=0x0, duration=24.251s, table=1, n_packets=3, n_bytes=294, priority=0 actions=CONTROLLER:65535
+```
+
+Através dos contadores, verifiquei que a tabela 0 processou 62 pacotes, dos quais dois foram descartados pela regra de bloqueio. Os restantes 60 passaram para a tabela 1.
+
+A regra table-miss contabilizou três pacotes, correspondentes a 294 bytes. Estes pacotes não corresponderam a nenhuma regra de encaminhamento por MAC.
+
+A ação `CONTROLLER:65535` permite enviar estes pacotes completos ao controlador através de mensagens `PACKET_IN`. Como não existe um controlador ligado, os pacotes não foram encaminhados e o ping apresentou 100% de perda.
+
+## 2. Saída do ofproto/trace de um pacote que atravessa as duas tabelas
+
+Simulei um pacote TCP de h1 para h3, com destino à porta 80:
+
+```bash
+sh ovs-appctl ofproto/trace s1 in_port=1,tcp,dl_src=00:00:00:00:00:01,dl_dst=00:00:00:00:00:03,nw_src=10.0.0.1,nw_dst=10.0.0.3,tp_dst=80
+```
+
+**Resultado:**
+
+```text
+Flow: tcp,in_port=1,vlan_tci=0x0000,dl_src=00:00:00:00:00:01,dl_dst=00:00:00:00:00:03,nw_src=10.0.0.1,nw_dst=10.0.0.3,nw_tos=0,nw_ecn=0,nw_ttl=0,tp_src=0,tp_dst=80,tcp_flags=0
+
+bridge("s1")
+------------
+ 0. tcp,nw_src=10.0.0.1,nw_dst=10.0.0.3,tp_dst=80, priority 300
+    goto_table:1
+ 1. dl_dst=00:00:00:00:00:03, priority 100
+    output:3
+
+Final flow: unchanged
+Megaflow: recirc_id=0,eth,tcp,in_port=1,dl_dst=00:00:00:00:00:03,nw_src=10.0.0.1,nw_dst=10.0.0.3,nw_frag=no,tp_dst=80
+Datapath actions: 4
+```
+
+Na tabela 0, o pacote correspondeu à regra de prioridade 300 que permite o tráfego HTTP, passando para a tabela 1 através de `goto_table:1`.
+
+Na tabela 1, correspondeu à regra de prioridade 100 associada ao endereço MAC de h3, sendo encaminhado pela porta 3 de s1, que estabelece a ligação com s2.
+
+Testei também um pacote TCP com destino à porta 2222, tendo obtido:
+
+```text
+bridge("s1")
+------------
+ 0. ip,nw_src=10.0.0.1,nw_dst=10.0.0.3, priority 200
+    drop
+```
+
+Este pacote foi descartado na tabela 0, sem chegar à tabela 1.
+
+## 3. Uma vantagem de separar ACL e encaminhamento em tabelas diferentes quando a política de segurança muda com frequência
+
+A separação permite alterar as regras de segurança independentemente das regras de encaminhamento.
+
+Quando é necessário permitir ou bloquear um novo serviço, basta modificar as regras da tabela 0, sem alterar as regras de encaminhamento presentes na tabela 1.
+
+Desta forma, a manutenção da rede torna-se mais simples, reduzindo a possibilidade de introduzir erros no encaminhamento durante alterações à política de segurança.
