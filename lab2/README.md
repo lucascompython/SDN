@@ -456,3 +456,77 @@ A separação permite alterar as regras de segurança independentemente das regr
 Quando é necessário permitir ou bloquear um novo serviço, basta modificar as regras da tabela 0, sem alterar as regras de encaminhamento presentes na tabela 1.
 
 Desta forma, a manutenção da rede torna-se mais simples, reduzindo a possibilidade de introduzir erros no encaminhamento durante alterações à política de segurança.
+
+# Desafios
+
+Usei a topologia das partes A a D e mantive em `s2` a regra de encaminhamento normal de [desafios_s2.flows](./regras/desafios_s2.flows). Em `s1`, substitui as regras antes de cada ensaio.
+
+## Nivel 1 - Timeouts na prática
+
+[Regras de s1](./regras/n1_s1.flows) - [Output](./desafios/resultados/nivel1.txt)
+
+Configurei uma regra de prioridade 200 com `idle_timeout=5` para encaminhar os pedidos ICMP Echo de `h1` para `h3`. Instalei uma segunda regra com o mesmo critério e prioridade 100 para descartar esses pedidos quando a primeira expirasse. Reinstalei as regras antes de cada teste.
+
+### Intervalo de 2 segundos
+
+```text
+h1 ping -n -i 2 -c 3 -W 1 10.0.0.3
+3 packets transmitted, 3 received, 0% packet loss, time 4021ms
+```
+
+Recebi as três respostas. Cada pedido chegou antes de decorrerem cinco segundos de inatividade e reiniciou a contagem. No momento do `dump-flows`, a regra temporária continuava ativa e o contador de descarte estava a zero. O contador da regra temporária indicava dois pacotes, embora o ping já tivesse registado três respostas.
+
+### Intervalo de 7 segundos
+
+```text
+h1 ping -n -i 7 -c 3 -W 1 10.0.0.3
+64 bytes from 10.0.0.3: icmp_seq=1 ttl=64 time=0.038 ms
+3 packets transmitted, 1 received, 66.6667% packet loss, time 14252ms
+```
+
+Recebi apenas a primeira resposta. A regra temporária expirou antes do segundo pedido. Confirmei no `dump-flows` que a regra de prioridade 200 tinha desaparecido e que a de prioridade 100 tinha descartado os dois pedidos seguintes, num total de 196 bytes.
+
+## Nivel 2- Espelhamento para IDS
+
+[Regras de s1](regras/n2_s1.flows) - [Captura em h2](desafios/resultados/ids.pcap) - [Saídas completas](desafios/resultados/nivel2.txt)
+
+Configurei a seguinte regra em s1 para copiar para h2 o tráfego IPv4 enviado de h1 para h3.
+
+```text
+priority=200,in_port=1,ip,nw_src=10.0.0.1,nw_dst=10.0.0.3,actions=output:3,output:2
+```
+
+A porta 3 encaminha os pacotes para s2, em direção a h3. A porta 2 entrega uma cópia a h2. Enquanto executava o ping em h1, capturei os pedidos ICMP com `tcpdump` na interface `h2-eth0`.
+
+```text
+3 packets captured
+3 packets received by filter
+0 packets dropped by kernel
+```
+
+Em h2 observei os três pedidos ICMP Echo com o identificador 3013 e os números de sequência 1, 2 e 3. As cópias conservaram o IP de destino `10.0.0.3` e o MAC de destino `00:00:00:00:00:03`, ambos de h3. A regra de espelhamento contabilizou três pacotes e 294 bytes. Em h1 recebi as três respostas, sem perda de pacotes.
+
+### Nível 3 - IP virtual
+
+[Regras de s1](regras/n3_s1.flows) · [Saídas completas](desafios/resultados/nivel3.txt)
+
+Em h1, associei o IP virtual `10.0.0.100` ao MAC `00:00:00:00:00:64` através de uma entrada ARP estática. Em s1, usei `set_field` para reescrever os endereços nos dois sentidos da ligação HTTP.
+
+| Sentido        | Alteração em s1                                           | Pacotes | Bytes |
+| -------------- | --------------------------------------------------------- | ------: | ----: |
+| Pedido de h1   | Substituí o IP e o MAC de destino pelos de h3             |       6 |   478 |
+| Resposta de h3 | Substituí o IP e o MAC de origem pelos endereços virtuais |       6 |   609 |
+
+Executei o pedido em h1 e obtive a seguinte resposta, aqui apresentada em excerto.
+
+```text
+h1 curl --noproxy '*' -fsSi --max-time 5 http://10.0.0.100/
+HTTP/1.0 200 OK
+Server: SimpleHTTP/0.6 Python/3.8.10
+Content-type: text/html
+Content-Length: 20
+
+Resposta HTTP de h3
+```
+
+O cliente recebeu a página de h3 através do IP virtual. Confirmei pelos contadores que as duas regras de reescrita foram utilizadas e removi a entrada ARP estática no fim do teste.

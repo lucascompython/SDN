@@ -1,0 +1,29 @@
+sh ovs-ofctl -O OpenFlow13 del-flows s1
+
+sh ovs-ofctl -O OpenFlow13 add-flows s1 /home/mininet/SDN/lab2/regras/n2_s1.flows
+
+h2 timeout 10 tcpdump -i h2-eth0 -U -c 3 -w - icmp and src host 10.0.0.1 and dst host 10.0.0.3 > /home/mininet/SDN/lab2/desafios/resultados/ids.pcap
+h1 ping -n -c 3 -W 1 10.0.0.3
+PING 10.0.0.3 (10.0.0.3) 56(84) bytes of data.
+64 bytes from 10.0.0.3: icmp_seq=1 ttl=64 time=0.318 ms
+64 bytes from 10.0.0.3: icmp_seq=2 ttl=64 time=0.088 ms
+64 bytes from 10.0.0.3: icmp_seq=3 ttl=64 time=0.217 ms
+
+--- 10.0.0.3 ping statistics ---
+3 packets transmitted, 3 received, 0% packet loss, time 2034ms
+rtt min/avg/max/mdev = 0.088/0.207/0.318/0.094 ms
+tcpdump: listening on h2-eth0, link-type EN10MB (Ethernet), capture size 262144 bytes
+3 packets captured
+3 packets received by filter
+0 packets dropped by kernel
+
+sh ovs-ofctl -O OpenFlow13 dump-flows s1
+OFPST_FLOW reply (OF1.3) (xid=0x2):
+ cookie=0x0, duration=3.087s, table=0, n_packets=2, n_bytes=196, priority=200,ip,in_port=1,nw_src=10.0.0.1,nw_dst=10.0.0.3 actions=output:3,output:2
+ cookie=0x0, duration=3.087s, table=0, n_packets=2, n_bytes=196, priority=100,ip,in_port=3,nw_dst=10.0.0.1 actions=output:1
+ cookie=0x0, duration=3.087s, table=0, n_packets=0, n_bytes=0, priority=0 actions=NORMAL
+h2 tcpdump -nn -e -r /home/mininet/SDN/lab2/desafios/resultados/ids.pcap
+reading from file /home/mininet/SDN/lab2/desafios/resultados/ids.pcap, link-type EN10MB (Ethernet)
+10:26:42.373090 00:00:00:00:00:01 > 00:00:00:00:00:03, ethertype IPv4 (0x0800), length 98: 10.0.0.1 > 10.0.0.3: ICMP echo request, id 3914, seq 1, length 64
+10:26:43.383334 00:00:00:00:00:01 > 00:00:00:00:00:03, ethertype IPv4 (0x0800), length 98: 10.0.0.1 > 10.0.0.3: ICMP echo request, id 3914, seq 2, length 64
+10:26:44.407353 00:00:00:00:00:01 > 00:00:00:00:00:03, ethertype IPv4 (0x0800), length 98: 10.0.0.1 > 10.0.0.3: ICMP echo request, id 3914, seq 3, length 64

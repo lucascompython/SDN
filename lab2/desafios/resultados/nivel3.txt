@@ -1,0 +1,28 @@
+sh ovs-ofctl -O OpenFlow13 del-flows s1
+
+sh ovs-ofctl -O OpenFlow13 add-flows s1 /home/mininet/SDN/lab2/regras/n3_s1.flows
+
+h1 ip neigh show 10.0.0.100 dev h1-eth0
+
+h3 ss -Hltn sport = :80
+
+h1 ip neigh add 10.0.0.100 lladdr 00:00:00:00:00:64 nud permanent dev h1-eth0
+
+h1 ip neigh show 10.0.0.100 dev h1-eth0
+10.0.0.100 lladdr 00:00:00:00:00:64 PERMANENT
+h1 curl --noproxy * -fsSi --max-time 5 http://10.0.0.100/
+HTTP/1.0 200 OK
+Server: SimpleHTTP/0.6 Python/3.8.10
+Date: Mon, 21 Dec 2026 18:26:45 GMT
+Content-type: text/html
+Content-Length: 20
+Last-Modified: Mon, 21 Dec 2026 18:26:44 GMT
+
+Resposta HTTP de h3
+sh ovs-ofctl -O OpenFlow13 dump-flows s1
+OFPST_FLOW reply (OF1.3) (xid=0x2):
+ cookie=0x0, duration=2.081s, table=0, n_packets=7, n_bytes=544, priority=300,tcp,in_port=1,nw_src=10.0.0.1,nw_dst=10.0.0.100,tp_dst=80 actions=set_field:10.0.0.3->ip_dst,set_field:00:00:00:00:00:03->eth_dst,output:3
+ cookie=0x0, duration=2.080s, table=0, n_packets=5, n_bytes=543, priority=300,tcp,in_port=3,nw_src=10.0.0.3,nw_dst=10.0.0.1,tp_src=80 actions=set_field:10.0.0.100->ip_src,set_field:00:00:00:00:00:64->eth_src,output:1
+ cookie=0x0, duration=2.079s, table=0, n_packets=0, n_bytes=0, priority=0 actions=NORMAL
+h1 ip neigh del 10.0.0.100 dev h1-eth0
+

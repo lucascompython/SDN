@@ -1,0 +1,3 @@
+priority=200,in_port=1,ip,nw_src=10.0.0.1,nw_dst=10.0.0.3,actions=output:3,output:2
+priority=100,in_port=3,ip,nw_dst=10.0.0.1,actions=output:1
+priority=0,actions=normal
