@@ -1,0 +1,10 @@
+[
+    {
+        "proto": "tcp",
+        "src": "10.0.0.1",
+        "dst": "10.0.0.3",
+        "dst_port": 22,
+        "action": "deny"
+    },
+    { "proto": "icmp", "src": "10.0.0.2", "dst": "10.0.0.4", "action": "deny" }
+]

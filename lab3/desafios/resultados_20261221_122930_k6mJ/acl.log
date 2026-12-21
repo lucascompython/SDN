@@ -1,0 +1,78 @@
+loading app /home/mininet/SDN/lab3/desafios/resultados_20261221_122930_k6mJ/acl.py
+loading app ryu.controller.ofp_handler
+instantiating app /home/mininet/SDN/lab3/desafios/resultados_20261221_122930_k6mJ/acl.py of Firewall
+ACL inicial cookie=0xac100001 regras=2
+instantiating app ryu.controller.ofp_handler of OFPHandler
+BRICK Firewall
+  CONSUMES EventOFPStateChange
+  CONSUMES EventOFPPacketIn
+  CONSUMES EventOFPSwitchFeatures
+BRICK ofp_event
+  PROVIDES EventOFPStateChange TO {'Firewall': {'dead'}}
+  PROVIDES EventOFPPacketIn TO {'Firewall': {'main'}}
+  PROVIDES EventOFPSwitchFeatures TO {'Firewall': {'config'}}
+  CONSUMES EventOFPEchoReply
+  CONSUMES EventOFPEchoRequest
+  CONSUMES EventOFPErrorMsg
+  CONSUMES EventOFPHello
+  CONSUMES EventOFPPortDescStatsReply
+  CONSUMES EventOFPPortStatus
+  CONSUMES EventOFPSwitchFeatures
+connected socket:<eventlet.greenio.base.GreenSocket object at 0x7fed2d495c40> address:('127.0.0.1', 47340)
+EVENT ofp_event->Firewall EventOFPStateChange
+connected socket:<eventlet.greenio.base.GreenSocket object at 0x7fed2d495970> address:('127.0.0.1', 47348)
+EVENT ofp_event->Firewall EventOFPStateChange
+connected socket:<eventlet.greenio.base.GreenSocket object at 0x7fed2d495940> address:('127.0.0.1', 47356)
+hello ev <ryu.controller.ofp_event.EventOFPHello object at 0x7fed2d4b0e50>
+move onto config mode
+EVENT ofp_event->Firewall EventOFPSwitchFeatures
+switch features ev version=0x4,msg_type=0x6,msg_len=0x20,xid=0xa51e9e25,OFPSwitchFeatures(auxiliary_id=0,capabilities=79,datapath_id=1,n_buffers=0,n_tables=254)
+[ACL] dpid=1 ACL enviada (tabela 0), table-miss enviada (tabela 1)
+move onto main mode
+connected socket:<eventlet.greenio.base.GreenSocket object at 0x7fed2d4b0b20> address:('127.0.0.1', 47360)
+hello ev <ryu.controller.ofp_event.EventOFPHello object at 0x7fed2d430700>
+move onto config mode
+EVENT ofp_event->Firewall EventOFPSwitchFeatures
+switch features ev version=0x4,msg_type=0x6,msg_len=0x20,xid=0x56f6f61c,OFPSwitchFeatures(auxiliary_id=0,capabilities=79,datapath_id=2,n_buffers=0,n_tables=254)
+[ACL] dpid=2 ACL enviada (tabela 0), table-miss enviada (tabela 1)
+move onto main mode
+EVENT ofp_event->Firewall EventOFPPacketIn
+PACKET_IN dpid=1 in=2 src=00:00:00:00:00:02 dst=ff:ff:ff:ff:ff:ff type=0x0806 out=FLOOD
+[ACL] PACKET_OUT enviado dpid=1
+EVENT ofp_event->Firewall EventOFPPacketIn
+PACKET_IN dpid=2 in=3 src=00:00:00:00:00:02 dst=ff:ff:ff:ff:ff:ff type=0x0806 out=FLOOD
+[ACL] PACKET_OUT enviado dpid=2
+EVENT ofp_event->Firewall EventOFPPacketIn
+PACKET_IN dpid=2 in=2 src=00:00:00:00:00:04 dst=00:00:00:00:00:02 type=0x0806 out=3
+[ACL] PACKET_OUT enviado dpid=2
+EVENT ofp_event->Firewall EventOFPPacketIn
+PACKET_IN dpid=1 in=3 src=00:00:00:00:00:04 dst=00:00:00:00:00:02 type=0x0806 out=2
+[ACL] PACKET_OUT enviado dpid=1
+EVENT ofp_event->Firewall EventOFPPacketIn
+PACKET_IN dpid=1 in=1 src=00:00:00:00:00:01 dst=ff:ff:ff:ff:ff:ff type=0x0806 out=FLOOD
+[ACL] PACKET_OUT enviado dpid=1
+EVENT ofp_event->Firewall EventOFPPacketIn
+PACKET_IN dpid=2 in=3 src=00:00:00:00:00:01 dst=ff:ff:ff:ff:ff:ff type=0x0806 out=FLOOD
+[ACL] PACKET_OUT enviado dpid=2
+EVENT ofp_event->Firewall EventOFPPacketIn
+PACKET_IN dpid=2 in=2 src=00:00:00:00:00:04 dst=00:00:00:00:00:01 type=0x0806 out=3
+[ACL] PACKET_OUT enviado dpid=2
+EVENT ofp_event->Firewall EventOFPPacketIn
+PACKET_IN dpid=1 in=3 src=00:00:00:00:00:04 dst=00:00:00:00:00:01 type=0x0806 out=1
+[ACL] PACKET_OUT enviado dpid=1
+EVENT ofp_event->Firewall EventOFPPacketIn
+PACKET_IN dpid=1 in=1 src=00:00:00:00:00:01 dst=00:00:00:00:00:04 type=0x0800 out=3
+[ACL] PACKET_OUT enviado dpid=1
+EVENT ofp_event->Firewall EventOFPPacketIn
+PACKET_IN dpid=2 in=3 src=00:00:00:00:00:01 dst=00:00:00:00:00:04 type=0x0800 out=2
+[ACL] PACKET_OUT enviado dpid=2
+ACL atualizada cookie=0xac100002 regras=2
+EVENT ofp_event->Firewall EventOFPPacketIn
+PACKET_IN dpid=1 in=2 src=00:00:00:00:00:02 dst=00:00:00:00:00:04 type=0x0800 out=3
+[ACL] PACKET_OUT enviado dpid=1
+EVENT ofp_event->Firewall EventOFPPacketIn
+PACKET_IN dpid=2 in=3 src=00:00:00:00:00:02 dst=00:00:00:00:00:04 type=0x0800 out=2
+[ACL] PACKET_OUT enviado dpid=2
+ACL atualizada cookie=0xac100001 regras=2
+EVENT ofp_event->Firewall EventOFPStateChange
+EVENT ofp_event->Firewall EventOFPStateChange

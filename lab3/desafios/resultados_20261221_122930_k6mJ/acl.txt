@@ -1,0 +1,121 @@
+Política original.json
+h2 -> h4
+PING 10.0.0.4 (10.0.0.4) 56(84) bytes of data.
+
+--- 10.0.0.4 ping statistics ---
+2 packets transmitted, 0 received, 100% packet loss, time 313ms
+
+
+h1 -> h4
+PING 10.0.0.4 (10.0.0.4) 56(84) bytes of data.
+64 bytes from 10.0.0.4: icmp_seq=1 ttl=64 time=37.2 ms
+64 bytes from 10.0.0.4: icmp_seq=2 ttl=64 time=0.289 ms
+
+--- 10.0.0.4 ping statistics ---
+2 packets transmitted, 2 received, 0% packet loss, time 306ms
+rtt min/avg/max/mdev = 0.289/18.752/37.215/18.463 ms
+
+s1 OFPST_FLOW reply (OF1.3) (xid=0x6):
+ cookie=0xac100001, duration=1.940s, table=0, n_packets=0, n_bytes=0, priority=100,tcp,nw_src=10.0.0.1,nw_dst=10.0.0.3,tp_dst=22 actions=drop
+ cookie=0xac100001, duration=1.940s, table=0, n_packets=2, n_bytes=196, priority=100,icmp,nw_src=10.0.0.2,nw_dst=10.0.0.4 actions=drop
+ cookie=0x0, duration=1.939s, table=0, n_packets=7, n_bytes=462, priority=0 actions=goto_table:1
+
+s1 OFPST_FLOW reply (OF1.3) (xid=0x6):
+ cookie=0x0, duration=1.746s, table=1, n_packets=0, n_bytes=0, idle_timeout=30, priority=1,in_port=3,dl_src=00:00:00:00:00:04,dl_dst=00:00:00:00:00:02 actions=output:2
+ cookie=0x0, duration=0.363s, table=1, n_packets=1, n_bytes=98, idle_timeout=30, priority=1,in_port=3,dl_src=00:00:00:00:00:04,dl_dst=00:00:00:00:00:01 actions=output:1
+ cookie=0x0, duration=0.355s, table=1, n_packets=1, n_bytes=98, idle_timeout=30, priority=1,in_port=1,dl_src=00:00:00:00:00:01,dl_dst=00:00:00:00:00:04 actions=output:3
+ cookie=0x0, duration=1.972s, table=1, n_packets=5, n_bytes=266, priority=0 actions=CONTROLLER:65535
+
+s2 OFPST_FLOW reply (OF1.3) (xid=0x6):
+ cookie=0xac100001, duration=1.939s, table=0, n_packets=0, n_bytes=0, priority=100,tcp,nw_src=10.0.0.1,nw_dst=10.0.0.3,tp_dst=22 actions=drop
+ cookie=0xac100001, duration=1.939s, table=0, n_packets=0, n_bytes=0, priority=100,icmp,nw_src=10.0.0.2,nw_dst=10.0.0.4 actions=drop
+ cookie=0x0, duration=1.938s, table=0, n_packets=7, n_bytes=462, priority=0 actions=goto_table:1
+
+s2 OFPST_FLOW reply (OF1.3) (xid=0x6):
+ cookie=0x0, duration=1.835s, table=1, n_packets=0, n_bytes=0, idle_timeout=30, priority=1,in_port=2,dl_src=00:00:00:00:00:04,dl_dst=00:00:00:00:00:02 actions=output:3
+ cookie=0x0, duration=0.454s, table=1, n_packets=1, n_bytes=98, idle_timeout=30, priority=1,in_port=2,dl_src=00:00:00:00:00:04,dl_dst=00:00:00:00:00:01 actions=output:3
+ cookie=0x0, duration=0.436s, table=1, n_packets=1, n_bytes=98, idle_timeout=30, priority=1,in_port=3,dl_src=00:00:00:00:00:01,dl_dst=00:00:00:00:00:04 actions=output:2
+ cookie=0x0, duration=1.988s, table=1, n_packets=5, n_bytes=266, priority=0 actions=CONTROLLER:65535
+
+Política alternativa.json
+h1 -> h4
+PING 10.0.0.4 (10.0.0.4) 56(84) bytes of data.
+
+--- 10.0.0.4 ping statistics ---
+2 packets transmitted, 0 received, 100% packet loss, time 313ms
+
+
+h2 -> h4
+PING 10.0.0.4 (10.0.0.4) 56(84) bytes of data.
+64 bytes from 10.0.0.4: icmp_seq=1 ttl=64 time=3.44 ms
+64 bytes from 10.0.0.4: icmp_seq=2 ttl=64 time=0.539 ms
+
+--- 10.0.0.4 ping statistics ---
+2 packets transmitted, 2 received, 0% packet loss, time 308ms
+rtt min/avg/max/mdev = 0.539/1.990/3.442/1.451 ms
+
+s1 OFPST_FLOW reply (OF1.3) (xid=0x6):
+ cookie=0xac100002, duration=1.982s, table=0, n_packets=0, n_bytes=0, priority=100,tcp,nw_src=10.0.0.1,nw_dst=10.0.0.3,tp_dst=22 actions=drop
+ cookie=0xac100002, duration=1.982s, table=0, n_packets=2, n_bytes=196, priority=100,icmp,nw_src=10.0.0.1,nw_dst=10.0.0.4 actions=drop
+ cookie=0x0, duration=4.355s, table=0, n_packets=11, n_bytes=854, priority=0 actions=goto_table:1
+
+s1 OFPST_FLOW reply (OF1.3) (xid=0x6):
+ cookie=0x0, duration=4.168s, table=1, n_packets=1, n_bytes=98, idle_timeout=30, priority=1,in_port=3,dl_src=00:00:00:00:00:04,dl_dst=00:00:00:00:00:02 actions=output:2
+ cookie=0x0, duration=2.785s, table=1, n_packets=2, n_bytes=196, idle_timeout=30, priority=1,in_port=3,dl_src=00:00:00:00:00:04,dl_dst=00:00:00:00:00:01 actions=output:1
+ cookie=0x0, duration=2.777s, table=1, n_packets=1, n_bytes=98, idle_timeout=30, priority=1,in_port=1,dl_src=00:00:00:00:00:01,dl_dst=00:00:00:00:00:04 actions=output:3
+ cookie=0x0, duration=0.394s, table=1, n_packets=2, n_bytes=196, idle_timeout=30, priority=1,in_port=2,dl_src=00:00:00:00:00:02,dl_dst=00:00:00:00:00:04 actions=output:3
+ cookie=0x0, duration=4.394s, table=1, n_packets=5, n_bytes=266, priority=0 actions=CONTROLLER:65535
+
+s2 OFPST_FLOW reply (OF1.3) (xid=0x6):
+ cookie=0xac100002, duration=2.079s, table=0, n_packets=0, n_bytes=0, priority=100,tcp,nw_src=10.0.0.1,nw_dst=10.0.0.3,tp_dst=22 actions=drop
+ cookie=0xac100002, duration=2.079s, table=0, n_packets=0, n_bytes=0, priority=100,icmp,nw_src=10.0.0.1,nw_dst=10.0.0.4 actions=drop
+ cookie=0x0, duration=4.384s, table=0, n_packets=10, n_bytes=756, priority=0 actions=goto_table:1
+
+s2 OFPST_FLOW reply (OF1.3) (xid=0x6):
+ cookie=0x0, duration=4.280s, table=1, n_packets=1, n_bytes=98, idle_timeout=30, priority=1,in_port=2,dl_src=00:00:00:00:00:04,dl_dst=00:00:00:00:00:02 actions=output:3
+ cookie=0x0, duration=2.899s, table=1, n_packets=2, n_bytes=196, idle_timeout=30, priority=1,in_port=2,dl_src=00:00:00:00:00:04,dl_dst=00:00:00:00:00:01 actions=output:3
+ cookie=0x0, duration=2.881s, table=1, n_packets=1, n_bytes=98, idle_timeout=30, priority=1,in_port=3,dl_src=00:00:00:00:00:01,dl_dst=00:00:00:00:00:04 actions=output:2
+ cookie=0x0, duration=0.500s, table=1, n_packets=0, n_bytes=0, idle_timeout=30, priority=1,in_port=3,dl_src=00:00:00:00:00:02,dl_dst=00:00:00:00:00:04 actions=output:2
+ cookie=0x0, duration=4.433s, table=1, n_packets=6, n_bytes=364, priority=0 actions=CONTROLLER:65535
+
+Política original.json
+h2 -> h4
+PING 10.0.0.4 (10.0.0.4) 56(84) bytes of data.
+
+--- 10.0.0.4 ping statistics ---
+2 packets transmitted, 0 received, 100% packet loss, time 308ms
+
+
+h1 -> h4
+PING 10.0.0.4 (10.0.0.4) 56(84) bytes of data.
+64 bytes from 10.0.0.4: icmp_seq=1 ttl=64 time=0.052 ms
+64 bytes from 10.0.0.4: icmp_seq=2 ttl=64 time=0.143 ms
+
+--- 10.0.0.4 ping statistics ---
+2 packets transmitted, 2 received, 0% packet loss, time 306ms
+rtt min/avg/max/mdev = 0.052/0.097/0.143/0.045 ms
+
+s1 OFPST_FLOW reply (OF1.3) (xid=0x6):
+ cookie=0xac100001, duration=1.831s, table=0, n_packets=0, n_bytes=0, priority=100,tcp,nw_src=10.0.0.1,nw_dst=10.0.0.3,tp_dst=22 actions=drop
+ cookie=0xac100001, duration=1.831s, table=0, n_packets=2, n_bytes=196, priority=100,icmp,nw_src=10.0.0.2,nw_dst=10.0.0.4 actions=drop
+ cookie=0x0, duration=7.214s, table=0, n_packets=16, n_bytes=1232, priority=0 actions=goto_table:1
+
+s1 OFPST_FLOW reply (OF1.3) (xid=0x6):
+ cookie=0x0, duration=7.011s, table=1, n_packets=2, n_bytes=196, idle_timeout=30, priority=1,in_port=3,dl_src=00:00:00:00:00:04,dl_dst=00:00:00:00:00:02 actions=output:2
+ cookie=0x0, duration=5.628s, table=1, n_packets=4, n_bytes=336, idle_timeout=30, priority=1,in_port=3,dl_src=00:00:00:00:00:04,dl_dst=00:00:00:00:00:01 actions=output:1
+ cookie=0x0, duration=5.620s, table=1, n_packets=3, n_bytes=238, idle_timeout=30, priority=1,in_port=1,dl_src=00:00:00:00:00:01,dl_dst=00:00:00:00:00:04 actions=output:3
+ cookie=0x0, duration=3.237s, table=1, n_packets=2, n_bytes=196, idle_timeout=30, priority=1,in_port=2,dl_src=00:00:00:00:00:02,dl_dst=00:00:00:00:00:04 actions=output:3
+ cookie=0x0, duration=7.237s, table=1, n_packets=5, n_bytes=266, priority=0 actions=CONTROLLER:65535
+
+s2 OFPST_FLOW reply (OF1.3) (xid=0x6):
+ cookie=0xac100001, duration=1.880s, table=0, n_packets=0, n_bytes=0, priority=100,tcp,nw_src=10.0.0.1,nw_dst=10.0.0.3,tp_dst=22 actions=drop
+ cookie=0xac100001, duration=1.863s, table=0, n_packets=0, n_bytes=0, priority=100,icmp,nw_src=10.0.0.2,nw_dst=10.0.0.4 actions=drop
+ cookie=0x0, duration=7.196s, table=0, n_packets=16, n_bytes=1232, priority=0 actions=goto_table:1
+
+s2 OFPST_FLOW reply (OF1.3) (xid=0x6):
+ cookie=0x0, duration=7.066s, table=1, n_packets=2, n_bytes=196, idle_timeout=30, priority=1,in_port=2,dl_src=00:00:00:00:00:04,dl_dst=00:00:00:00:00:02 actions=output:3
+ cookie=0x0, duration=5.685s, table=1, n_packets=4, n_bytes=336, idle_timeout=30, priority=1,in_port=2,dl_src=00:00:00:00:00:04,dl_dst=00:00:00:00:00:01 actions=output:3
+ cookie=0x0, duration=5.667s, table=1, n_packets=3, n_bytes=238, idle_timeout=30, priority=1,in_port=3,dl_src=00:00:00:00:00:01,dl_dst=00:00:00:00:00:04 actions=output:2
+ cookie=0x0, duration=3.286s, table=1, n_packets=1, n_bytes=98, idle_timeout=30, priority=1,in_port=3,dl_src=00:00:00:00:00:02,dl_dst=00:00:00:00:00:04 actions=output:2
+ cookie=0x0, duration=7.219s, table=1, n_packets=6, n_bytes=364, priority=0 actions=CONTROLLER:65535
+

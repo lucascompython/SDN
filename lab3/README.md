@@ -374,3 +374,7 @@ Sem a limpeza, o controlador manteria os MACs associados à porta antiga e os sw
 Os 30 s são de **inatividade**. Se continuarem a chegar tramas que correspondam à regra, esta pode permanecer instalada durante mais de 30 s, mesmo que a saída esteja indisponível. Além disso, a expiração no switch não apaga por si só o MAC no controlador. Por isso, removi tanto as associações MAC–porta como as regras de saída afetadas.
 
 Nesta topologia há uma única ligação entre s1 e s2. A limpeza evita reutilizar decisões desatualizadas, mas a comunicação entre switches só pode ser restabelecida quando a ligação voltar a estar ativa.
+
+# Desafios
+
+Ver [desafios](./desafios/).

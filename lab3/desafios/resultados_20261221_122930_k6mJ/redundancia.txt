@@ -1,0 +1,81 @@
+s1 OFPST_GROUP_DESC reply (OF1.3) (xid=0x2):
+ group_id=10,type=ff,bucket=watch_port:3,actions=output:3,bucket=watch_port:4,actions=output:4
+ OFPST_FLOW reply (OF1.3) (xid=0x2):
+ cookie=0x0, duration=0.138s, table=0, n_packets=0, n_bytes=0, priority=100,dl_dst=00:00:00:00:00:01 actions=output:1
+ cookie=0x0, duration=0.138s, table=0, n_packets=0, n_bytes=0, priority=100,dl_dst=00:00:00:00:00:02 actions=output:2
+ cookie=0x0, duration=0.138s, table=0, n_packets=0, n_bytes=0, priority=10,in_port=1,dl_dst=ff:ff:ff:ff:ff:ff actions=output:2,group:10
+ cookie=0x0, duration=0.138s, table=0, n_packets=0, n_bytes=0, priority=10,in_port=2,dl_dst=ff:ff:ff:ff:ff:ff actions=output:1,group:10
+ cookie=0x0, duration=0.138s, table=0, n_packets=0, n_bytes=0, priority=10,in_port=3,dl_dst=ff:ff:ff:ff:ff:ff actions=output:1,output:2
+ cookie=0x0, duration=0.138s, table=0, n_packets=0, n_bytes=0, priority=10,in_port=4,dl_dst=ff:ff:ff:ff:ff:ff actions=output:1,output:2
+ cookie=0x0, duration=0.138s, table=0, n_packets=0, n_bytes=0, priority=1,in_port=1 actions=group:10
+ cookie=0x0, duration=0.138s, table=0, n_packets=0, n_bytes=0, priority=1,in_port=2 actions=group:10
+
+s2 OFPST_GROUP_DESC reply (OF1.3) (xid=0x2):
+ group_id=10,type=ff,bucket=watch_port:3,actions=output:3,bucket=watch_port:4,actions=output:4
+ OFPST_FLOW reply (OF1.3) (xid=0x2):
+ cookie=0x0, duration=0.133s, table=0, n_packets=0, n_bytes=0, priority=100,dl_dst=00:00:00:00:00:03 actions=output:1
+ cookie=0x0, duration=0.133s, table=0, n_packets=0, n_bytes=0, priority=100,dl_dst=00:00:00:00:00:04 actions=output:2
+ cookie=0x0, duration=0.132s, table=0, n_packets=0, n_bytes=0, priority=10,in_port=1,dl_dst=ff:ff:ff:ff:ff:ff actions=output:2,group:10
+ cookie=0x0, duration=0.132s, table=0, n_packets=0, n_bytes=0, priority=10,in_port=2,dl_dst=ff:ff:ff:ff:ff:ff actions=output:1,group:10
+ cookie=0x0, duration=0.132s, table=0, n_packets=0, n_bytes=0, priority=10,in_port=3,dl_dst=ff:ff:ff:ff:ff:ff actions=output:1,output:2
+ cookie=0x0, duration=0.132s, table=0, n_packets=0, n_bytes=0, priority=10,in_port=4,dl_dst=ff:ff:ff:ff:ff:ff actions=output:1,output:2
+ cookie=0x0, duration=0.132s, table=0, n_packets=0, n_bytes=0, priority=1,in_port=1 actions=group:10
+ cookie=0x0, duration=0.132s, table=0, n_packets=0, n_bytes=0, priority=1,in_port=2 actions=group:10
+
+Principal: inicial
+Antes: {'s1': (0, 0), 's2': (0, 0)}
+h1 -> h4
+PING 10.0.0.4 (10.0.0.4) 56(84) bytes of data.
+64 bytes from 10.0.0.4: icmp_seq=1 ttl=64 time=0.466 ms
+64 bytes from 10.0.0.4: icmp_seq=2 ttl=64 time=0.084 ms
+
+--- 10.0.0.4 ping statistics ---
+2 packets transmitted, 2 received, 0% packet loss, time 328ms
+rtt min/avg/max/mdev = 0.084/0.275/0.466/0.191 ms
+
+s1 OFPST_GROUP reply (OF1.3) (xid=0x6):
+ group_id=10,duration=3.800s,ref_count=4,packet_count=2,byte_count=196,bucket0:packet_count=2,byte_count=196,bucket1:packet_count=0,byte_count=0
+
+s1 incrementos principal/reserva [2, 0]
+s2 OFPST_GROUP reply (OF1.3) (xid=0x6):
+ group_id=10,duration=3.773s,ref_count=4,packet_count=2,byte_count=196,bucket0:packet_count=2,byte_count=196,bucket1:packet_count=0,byte_count=0
+
+s2 incrementos principal/reserva [2, 0]
+Principal: down
+Antes: {'s1': (2, 0), 's2': (2, 0)}
+h1 -> h4
+PING 10.0.0.4 (10.0.0.4) 56(84) bytes of data.
+64 bytes from 10.0.0.4: icmp_seq=1 ttl=64 time=0.406 ms
+64 bytes from 10.0.0.4: icmp_seq=2 ttl=64 time=0.083 ms
+
+--- 10.0.0.4 ping statistics ---
+2 packets transmitted, 2 received, 0% packet loss, time 301ms
+rtt min/avg/max/mdev = 0.083/0.244/0.406/0.161 ms
+
+s1 OFPST_GROUP reply (OF1.3) (xid=0x6):
+ group_id=10,duration=7.095s,ref_count=4,packet_count=4,byte_count=392,bucket0:packet_count=2,byte_count=196,bucket1:packet_count=2,byte_count=196
+
+s1 incrementos principal/reserva [0, 2]
+s2 OFPST_GROUP reply (OF1.3) (xid=0x6):
+ group_id=10,duration=7.070s,ref_count=4,packet_count=4,byte_count=392,bucket0:packet_count=2,byte_count=196,bucket1:packet_count=2,byte_count=196
+
+s2 incrementos principal/reserva [0, 2]
+Principal: up
+Antes: {'s1': (2, 2), 's2': (2, 2)}
+h1 -> h4
+PING 10.0.0.4 (10.0.0.4) 56(84) bytes of data.
+64 bytes from 10.0.0.4: icmp_seq=1 ttl=64 time=0.095 ms
+64 bytes from 10.0.0.4: icmp_seq=2 ttl=64 time=0.144 ms
+
+--- 10.0.0.4 ping statistics ---
+2 packets transmitted, 2 received, 0% packet loss, time 300ms
+rtt min/avg/max/mdev = 0.095/0.119/0.144/0.024 ms
+
+s1 OFPST_GROUP reply (OF1.3) (xid=0x6):
+ group_id=10,duration=10.379s,ref_count=4,packet_count=6,byte_count=588,bucket0:packet_count=4,byte_count=392,bucket1:packet_count=2,byte_count=196
+
+s1 incrementos principal/reserva [2, 0]
+s2 OFPST_GROUP reply (OF1.3) (xid=0x6):
+ group_id=10,duration=10.358s,ref_count=4,packet_count=6,byte_count=588,bucket0:packet_count=4,byte_count=392,bucket1:packet_count=2,byte_count=196
+
+s2 incrementos principal/reserva [2, 0]

@@ -1,0 +1,132 @@
+loading app /home/mininet/SDN/lab3/desafios/resultados_20261221_122930_k6mJ/destino.py
+loading app ryu.controller.ofp_handler
+instantiating app /home/mininet/SDN/lab3/desafios/resultados_20261221_122930_k6mJ/destino.py of Destino
+instantiating app ryu.controller.ofp_handler of OFPHandler
+BRICK Destino
+  CONSUMES EventOFPPacketIn
+  CONSUMES EventOFPSwitchFeatures
+BRICK ofp_event
+  PROVIDES EventOFPPacketIn TO {'Destino': {'main'}}
+  PROVIDES EventOFPSwitchFeatures TO {'Destino': {'config'}}
+  CONSUMES EventOFPEchoReply
+  CONSUMES EventOFPEchoRequest
+  CONSUMES EventOFPErrorMsg
+  CONSUMES EventOFPHello
+  CONSUMES EventOFPPortDescStatsReply
+  CONSUMES EventOFPPortStatus
+  CONSUMES EventOFPSwitchFeatures
+connected socket:<eventlet.greenio.base.GreenSocket object at 0x7f96a0bf67c0> address:('127.0.0.1', 45654)
+connected socket:<eventlet.greenio.base.GreenSocket object at 0x7f96a0bf6550> address:('127.0.0.1', 45662)
+connected socket:<eventlet.greenio.base.GreenSocket object at 0x7f96a0bf6340> address:('127.0.0.1', 45672)
+hello ev <ryu.controller.ofp_event.EventOFPHello object at 0x7f96a0bfb0d0>
+move onto config mode
+EVENT ofp_event->Destino EventOFPSwitchFeatures
+switch features ev version=0x4,msg_type=0x6,msg_len=0x20,xid=0x66fc9dba,OFPSwitchFeatures(auxiliary_id=0,capabilities=79,datapath_id=1,n_buffers=0,n_tables=254)
+[DESTINO] dpid=1 table-miss instalada
+move onto main mode
+connected socket:<eventlet.greenio.base.GreenSocket object at 0x7f96a0bf60a0> address:('127.0.0.1', 45674)
+hello ev <ryu.controller.ofp_event.EventOFPHello object at 0x7f96a0baa430>
+move onto config mode
+EVENT ofp_event->Destino EventOFPSwitchFeatures
+switch features ev version=0x4,msg_type=0x6,msg_len=0x20,xid=0x69d7277d,OFPSwitchFeatures(auxiliary_id=0,capabilities=79,datapath_id=2,n_buffers=0,n_tables=254)
+[DESTINO] dpid=2 table-miss instalada
+move onto main mode
+EVENT ofp_event->Destino EventOFPPacketIn
+PACKET_IN dpid=1 in=1 src=00:00:00:00:00:01 dst=ff:ff:ff:ff:ff:ff type=0x0806 out=FLOOD
+[DESTINO] PACKET_OUT enviado dpid=1
+EVENT ofp_event->Destino EventOFPPacketIn
+EVENT ofp_event->Destino EventOFPPacketIn
+PACKET_IN dpid=1 in=2 src=00:00:00:00:00:02 dst=00:00:00:00:00:01 type=0x0806 out=1
+[DESTINO] PACKET_OUT enviado dpid=1
+PACKET_IN dpid=2 in=3 src=00:00:00:00:00:01 dst=ff:ff:ff:ff:ff:ff type=0x0806 out=FLOOD
+[DESTINO] PACKET_OUT enviado dpid=2
+EVENT ofp_event->Destino EventOFPPacketIn
+PACKET_IN dpid=1 in=1 src=00:00:00:00:00:01 dst=00:00:00:00:00:02 type=0x0800 out=2
+[DESTINO] PACKET_OUT enviado dpid=1
+EVENT ofp_event->Destino EventOFPPacketIn
+PACKET_IN dpid=1 in=1 src=00:00:00:00:00:01 dst=ff:ff:ff:ff:ff:ff type=0x0806 out=FLOOD
+[DESTINO] PACKET_OUT enviado dpid=1
+EVENT ofp_event->Destino EventOFPPacketIn
+PACKET_IN dpid=2 in=3 src=00:00:00:00:00:01 dst=ff:ff:ff:ff:ff:ff type=0x0806 out=FLOOD
+[DESTINO] PACKET_OUT enviado dpid=2
+EVENT ofp_event->Destino EventOFPPacketIn
+PACKET_IN dpid=2 in=1 src=00:00:00:00:00:03 dst=00:00:00:00:00:01 type=0x0806 out=3
+[DESTINO] PACKET_OUT enviado dpid=2
+EVENT ofp_event->Destino EventOFPPacketIn
+PACKET_IN dpid=1 in=1 src=00:00:00:00:00:01 dst=00:00:00:00:00:03 type=0x0800 out=FLOOD
+[DESTINO] PACKET_OUT enviado dpid=1
+EVENT ofp_event->Destino EventOFPPacketIn
+PACKET_IN dpid=2 in=3 src=00:00:00:00:00:01 dst=00:00:00:00:00:03 type=0x0800 out=1
+[DESTINO] PACKET_OUT enviado dpid=2
+EVENT ofp_event->Destino EventOFPPacketIn
+PACKET_IN dpid=1 in=1 src=00:00:00:00:00:01 dst=ff:ff:ff:ff:ff:ff type=0x0806 out=FLOOD
+[DESTINO] PACKET_OUT enviado dpid=1
+EVENT ofp_event->Destino EventOFPPacketIn
+PACKET_IN dpid=2 in=3 src=00:00:00:00:00:01 dst=ff:ff:ff:ff:ff:ff type=0x0806 out=FLOOD
+[DESTINO] PACKET_OUT enviado dpid=2
+EVENT ofp_event->Destino EventOFPPacketIn
+PACKET_IN dpid=1 in=1 src=00:00:00:00:00:01 dst=00:00:00:00:00:04 type=0x0800 out=FLOOD
+[DESTINO] PACKET_OUT enviado dpid=1
+EVENT ofp_event->Destino EventOFPPacketIn
+PACKET_IN dpid=2 in=3 src=00:00:00:00:00:01 dst=00:00:00:00:00:04 type=0x0800 out=FLOOD
+[DESTINO] PACKET_OUT enviado dpid=2
+EVENT ofp_event->Destino EventOFPPacketIn
+PACKET_IN dpid=1 in=2 src=00:00:00:00:00:02 dst=ff:ff:ff:ff:ff:ff type=0x0806 out=FLOOD
+[DESTINO] PACKET_OUT enviado dpid=1
+EVENT ofp_event->Destino EventOFPPacketIn
+PACKET_IN dpid=2 in=3 src=00:00:00:00:00:02 dst=ff:ff:ff:ff:ff:ff type=0x0806 out=FLOOD
+[DESTINO] PACKET_OUT enviado dpid=2
+EVENT ofp_event->Destino EventOFPPacketIn
+PACKET_IN dpid=2 in=1 src=00:00:00:00:00:03 dst=00:00:00:00:00:02 type=0x0806 out=3
+[DESTINO] PACKET_OUT enviado dpid=2
+EVENT ofp_event->Destino EventOFPPacketIn
+PACKET_IN dpid=1 in=2 src=00:00:00:00:00:02 dst=00:00:00:00:00:03 type=0x0800 out=FLOOD
+[DESTINO] PACKET_OUT enviado dpid=1
+EVENT ofp_event->Destino EventOFPPacketIn
+PACKET_IN dpid=1 in=2 src=00:00:00:00:00:02 dst=ff:ff:ff:ff:ff:ff type=0x0806 out=FLOOD
+[DESTINO] PACKET_OUT enviado dpid=1
+EVENT ofp_event->Destino EventOFPPacketIn
+PACKET_IN dpid=2 in=3 src=00:00:00:00:00:02 dst=ff:ff:ff:ff:ff:ff type=0x0806 out=FLOOD
+[DESTINO] PACKET_OUT enviado dpid=2
+EVENT ofp_event->Destino EventOFPPacketIn
+PACKET_IN dpid=1 in=2 src=00:00:00:00:00:02 dst=00:00:00:00:00:04 type=0x0800 out=FLOOD
+[DESTINO] PACKET_OUT enviado dpid=1
+EVENT ofp_event->Destino EventOFPPacketIn
+PACKET_IN dpid=2 in=3 src=00:00:00:00:00:02 dst=00:00:00:00:00:04 type=0x0800 out=FLOOD
+[DESTINO] PACKET_OUT enviado dpid=2
+EVENT ofp_event->Destino EventOFPPacketIn
+PACKET_IN dpid=1 in=1 src=00:00:00:00:00:01 dst=00:00:00:00:00:03 type=0x0800 out=FLOOD
+[DESTINO] PACKET_OUT enviado dpid=1
+EVENT ofp_event->Destino EventOFPPacketIn
+PACKET_IN dpid=1 in=2 src=00:00:00:00:00:02 dst=00:00:00:00:00:03 type=0x0800 out=FLOOD
+[DESTINO] PACKET_OUT enviado dpid=1
+EVENT ofp_event->Destino EventOFPPacketIn
+PACKET_IN dpid=2 in=1 src=00:00:00:00:00:03 dst=ff:ff:ff:ff:ff:ff type=0x0806 out=FLOOD
+[DESTINO] PACKET_OUT enviado dpid=2
+EVENT ofp_event->Destino EventOFPPacketIn
+EVENT ofp_event->Destino EventOFPPacketIn
+PACKET_IN dpid=1 in=3 src=00:00:00:00:00:03 dst=ff:ff:ff:ff:ff:ff type=0x0806 out=FLOOD
+[DESTINO] PACKET_OUT enviado dpid=1
+PACKET_IN dpid=2 in=1 src=00:00:00:00:00:03 dst=00:00:00:00:00:04 type=0x0800 out=FLOOD
+[DESTINO] PACKET_OUT enviado dpid=2
+EVENT ofp_event->Destino EventOFPPacketIn
+PACKET_IN dpid=1 in=3 src=00:00:00:00:00:03 dst=00:00:00:00:00:04 type=0x0800 out=FLOOD
+[DESTINO] PACKET_OUT enviado dpid=1
+EVENT ofp_event->Destino EventOFPPacketIn
+PACKET_IN dpid=1 in=1 src=00:00:00:00:00:01 dst=00:00:00:00:00:04 type=0x0800 out=FLOOD
+[DESTINO] PACKET_OUT enviado dpid=1
+EVENT ofp_event->Destino EventOFPPacketIn
+PACKET_IN dpid=2 in=3 src=00:00:00:00:00:01 dst=00:00:00:00:00:04 type=0x0800 out=FLOOD
+[DESTINO] PACKET_OUT enviado dpid=2
+EVENT ofp_event->Destino EventOFPPacketIn
+PACKET_IN dpid=1 in=2 src=00:00:00:00:00:02 dst=00:00:00:00:00:04 type=0x0800 out=FLOOD
+[DESTINO] PACKET_OUT enviado dpid=1
+EVENT ofp_event->Destino EventOFPPacketIn
+PACKET_IN dpid=2 in=3 src=00:00:00:00:00:02 dst=00:00:00:00:00:04 type=0x0800 out=FLOOD
+[DESTINO] PACKET_OUT enviado dpid=2
+EVENT ofp_event->Destino EventOFPPacketIn
+PACKET_IN dpid=2 in=1 src=00:00:00:00:00:03 dst=00:00:00:00:00:04 type=0x0800 out=FLOOD
+[DESTINO] PACKET_OUT enviado dpid=2
+EVENT ofp_event->Destino EventOFPPacketIn
+PACKET_IN dpid=1 in=3 src=00:00:00:00:00:03 dst=00:00:00:00:00:04 type=0x0800 out=FLOOD
+[DESTINO] PACKET_OUT enviado dpid=1
