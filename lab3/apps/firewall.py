@@ -19,7 +19,7 @@ class Firewall(app_manager.RyuApp):
         self.mac_to_port = {}
         with POLICY.open(encoding="utf-8") as file:
             self.rules = [self.match_fields(rule) for rule in json.load(file)]
-        self.logger.info("[C] %s regras lidas de %s", len(self.rules), POLICY)
+        self.logger.info("[D] %s regras lidas de %s", len(self.rules), POLICY)
 
     @staticmethod
     def match_fields(rule):
@@ -74,7 +74,7 @@ class Firewall(app_manager.RyuApp):
         controller = parser.OFPActionOutput(ofp.OFPP_CONTROLLER, ofp.OFPCML_NO_BUFFER)
         self.add_flow(dp, 0, parser.OFPMatch(), [controller], table_id=1)
         self.logger.info(
-            "[C] dpid=%s ACL enviada (tabela 0), table-miss enviada (tabela 1)", dp.id
+            "[D] dpid=%s ACL enviada (tabela 0), table-miss enviada (tabela 1)", dp.id
         )
 
     def add_flow(self, dp, priority, match, actions, idle=0, table_id=0):
@@ -87,6 +87,7 @@ class Firewall(app_manager.RyuApp):
             match=match,
             instructions=inst,
             idle_timeout=idle,
+            flags=ofp.OFPFF_SEND_FLOW_REM if table_id == 1 and priority == 1 else 0,
         )
         dp.send_msg(flow)
 
@@ -99,12 +100,12 @@ class Firewall(app_manager.RyuApp):
         headers = packet.Packet(msg.data).get_protocols(ethernet.ethernet)
         if not headers:
             self.logger.warning(
-                "[C] sem Ethernet dpid=%s bytes=%s", dp.id, len(msg.data)
+                "[D] sem Ethernet dpid=%s bytes=%s", dp.id, len(msg.data)
             )
             return
         eth = headers[0]
         if eth.ethertype == ether_types.ETH_TYPE_LLDP:
-            self.logger.debug("[C] LLDP ignorado em dpid=%s", dp.id)
+            self.logger.debug("[D] LLDP ignorado em dpid=%s", dp.id)
             return
 
         ports = self.mac_to_port.setdefault(dp.id, {})
@@ -136,4 +137,76 @@ class Firewall(app_manager.RyuApp):
                 data=data,
             )
         )
-        self.logger.debug("[C] PACKET_OUT enviado dpid=%s", dp.id)
+        self.logger.debug("[D] PACKET_OUT enviado dpid=%s", dp.id)
+
+    @set_ev_cls(ofp_event.EventOFPPortStatus, MAIN_DISPATCHER)
+    def port_status_handler(self, ev):
+        msg = ev.msg
+        dp, desc = msg.datapath, msg.desc
+        ofp, parser = dp.ofproto, dp.ofproto_parser
+        port = desc.port_no
+        reason = {
+            ofp.OFPPR_ADD: "ADD",
+            ofp.OFPPR_DELETE: "DELETE",
+            ofp.OFPPR_MODIFY: "MODIFY",
+        }.get(msg.reason, str(msg.reason))
+        down = (
+            msg.reason == ofp.OFPPR_DELETE
+            or desc.config & ofp.OFPPC_PORT_DOWN
+            or desc.state & ofp.OFPPS_LINK_DOWN
+        )
+        self.logger.info(
+            "PORT_STATUS s%s porta=%s motivo=%s estado=%s",
+            dp.id,
+            port,
+            reason,
+            "DOWN" if down else "UP",
+        )
+        if port >= ofp.OFPP_MAX:
+            return
+
+        # A mesma porta pode ter associações diferentes em cada switch.
+        ports = self.mac_to_port.setdefault(dp.id, {})
+        forgotten = [mac for mac, number in ports.items() if number == port]
+        for mac in forgotten:
+            del ports[mac]
+
+        # out_port restringe a remoção às regras que usam esta saída.
+        dp.send_msg(
+            parser.OFPFlowMod(
+                datapath=dp,
+                command=ofp.OFPFC_DELETE,
+                table_id=1,
+                out_port=port,
+                out_group=ofp.OFPG_ANY,
+                match=parser.OFPMatch(),
+            )
+        )
+        self.logger.info(
+            "LIMPEZA s%s porta=%s macs_removidos=%s DELETE tabela=1 out_port=%s",
+            dp.id,
+            port,
+            forgotten,
+            port,
+        )
+
+    @set_ev_cls(ofp_event.EventOFPFlowRemoved, MAIN_DISPATCHER)
+    def flow_removed_handler(self, ev):
+        msg = ev.msg
+        ofp = msg.datapath.ofproto
+        reason = {
+            ofp.OFPRR_IDLE_TIMEOUT: "IDLE_TIMEOUT",
+            ofp.OFPRR_HARD_TIMEOUT: "HARD_TIMEOUT",
+            ofp.OFPRR_DELETE: "DELETE",
+            ofp.OFPRR_GROUP_DELETE: "GROUP_DELETE",
+        }.get(msg.reason, str(msg.reason))
+        self.logger.info(
+            "FLOW_REMOVED s%s tabela=%s motivo=%s pacotes=%d bytes=%d duracao=%ds match=%s",
+            msg.datapath.id,
+            msg.table_id,
+            reason,
+            msg.packet_count,
+            msg.byte_count,
+            msg.duration_sec,
+            msg.match,
+        )

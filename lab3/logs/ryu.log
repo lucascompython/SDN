@@ -1,0 +1,164 @@
+loading app lab3/apps/firewall.py
+loading app ryu.controller.ofp_handler
+instantiating app lab3/apps/firewall.py of Firewall
+[D] 2 regras lidas de /home/mininet/SDN/lab3/politicas/firewall.json
+instantiating app ryu.controller.ofp_handler of OFPHandler
+BRICK Firewall
+  CONSUMES EventOFPFlowRemoved
+  CONSUMES EventOFPPacketIn
+  CONSUMES EventOFPPortStatus
+  CONSUMES EventOFPSwitchFeatures
+BRICK ofp_event
+  PROVIDES EventOFPFlowRemoved TO {'Firewall': {'main'}}
+  PROVIDES EventOFPPacketIn TO {'Firewall': {'main'}}
+  PROVIDES EventOFPPortStatus TO {'Firewall': {'main'}}
+  PROVIDES EventOFPSwitchFeatures TO {'Firewall': {'config'}}
+  CONSUMES EventOFPEchoReply
+  CONSUMES EventOFPEchoRequest
+  CONSUMES EventOFPErrorMsg
+  CONSUMES EventOFPHello
+  CONSUMES EventOFPPortDescStatsReply
+  CONSUMES EventOFPPortStatus
+  CONSUMES EventOFPSwitchFeatures
+connected socket:<eventlet.greenio.base.GreenSocket object at 0x7fe457579430> address:('127.0.0.1', 51576)
+connected socket:<eventlet.greenio.base.GreenSocket object at 0x7fe4575791f0> address:('127.0.0.1', 51584)
+connected socket:<eventlet.greenio.base.GreenSocket object at 0x7fe4575794f0> address:('127.0.0.1', 51600)
+hello ev <ryu.controller.ofp_event.EventOFPHello object at 0x7fe457526490>
+move onto config mode
+hello ev <ryu.controller.ofp_event.EventOFPHello object at 0x7fe457526580>
+move onto config mode
+EVENT ofp_event->Firewall EventOFPSwitchFeatures
+switch features ev version=0x4,msg_type=0x6,msg_len=0x20,xid=0x735525f8,OFPSwitchFeatures(auxiliary_id=0,capabilities=79,datapath_id=2,n_buffers=0,n_tables=254)
+EVENT ofp_event->Firewall EventOFPSwitchFeatures
+switch features ev version=0x4,msg_type=0x6,msg_len=0x20,xid=0x91e60d4f,OFPSwitchFeatures(auxiliary_id=0,capabilities=79,datapath_id=1,n_buffers=0,n_tables=254)
+[D] dpid=2 ACL enviada (tabela 0), table-miss enviada (tabela 1)
+[D] dpid=1 ACL enviada (tabela 0), table-miss enviada (tabela 1)
+move onto main mode
+move onto main mode
+EVENT ofp_event->Firewall EventOFPPacketIn
+PACKET_IN dpid=1 in=1 src=00:00:00:00:00:01 dst=ff:ff:ff:ff:ff:ff type=0x0806 out=FLOOD
+[D] PACKET_OUT enviado dpid=1
+EVENT ofp_event->Firewall EventOFPPacketIn
+PACKET_IN dpid=2 in=3 src=00:00:00:00:00:01 dst=ff:ff:ff:ff:ff:ff type=0x0806 out=FLOOD
+[D] PACKET_OUT enviado dpid=2
+EVENT ofp_event->Firewall EventOFPPacketIn
+PACKET_IN dpid=2 in=2 src=00:00:00:00:00:04 dst=00:00:00:00:00:01 type=0x0806 out=3
+[D] PACKET_OUT enviado dpid=2
+EVENT ofp_event->Firewall EventOFPPacketIn
+PACKET_IN dpid=1 in=3 src=00:00:00:00:00:04 dst=00:00:00:00:00:01 type=0x0806 out=1
+[D] PACKET_OUT enviado dpid=1
+EVENT ofp_event->Firewall EventOFPPacketIn
+PACKET_IN dpid=1 in=1 src=00:00:00:00:00:01 dst=00:00:00:00:00:04 type=0x0800 out=3
+[D] PACKET_OUT enviado dpid=1
+EVENT ofp_event->Firewall EventOFPPacketIn
+PACKET_IN dpid=2 in=3 src=00:00:00:00:00:01 dst=00:00:00:00:00:04 type=0x0800 out=2
+[D] PACKET_OUT enviado dpid=2
+EVENT ofp_event->Firewall EventOFPPortStatus
+PORT_STATUS s1 porta=3 motivo=MODIFY estado=UP
+LIMPEZA s1 porta=3 macs_removidos=['00:00:00:00:00:04'] DELETE tabela=1 out_port=3
+EVENT ofp_event->Firewall EventOFPPortStatus
+PORT_STATUS s1 porta=3 motivo=MODIFY estado=DOWN
+LIMPEZA s1 porta=3 macs_removidos=[] DELETE tabela=1 out_port=3
+EVENT ofp_event->Firewall EventOFPPortStatus
+EVENT ofp_event->Firewall EventOFPPortStatus
+PORT_STATUS s2 porta=3 motivo=MODIFY estado=UP
+LIMPEZA s2 porta=3 macs_removidos=['00:00:00:00:00:01'] DELETE tabela=1 out_port=3
+PORT_STATUS s2 porta=3 motivo=MODIFY estado=DOWN
+LIMPEZA s2 porta=3 macs_removidos=[] DELETE tabela=1 out_port=3
+EVENT ofp_event->Firewall EventOFPFlowRemoved
+FLOW_REMOVED s1 tabela=1 motivo=DELETE pacotes=3 bytes=238 duracao=14s match=OFPMatch(oxm_fields={'in_port': 1, 'eth_src': '00:00:00:00:00:01', 'eth_dst': '00:00:00:00:00:04'})
+EVENT ofp_event->Firewall EventOFPFlowRemoved
+FLOW_REMOVED s2 tabela=1 motivo=DELETE pacotes=4 bytes=336 duracao=15s match=OFPMatch(oxm_fields={'in_port': 2, 'eth_src': '00:00:00:00:00:04', 'eth_dst': '00:00:00:00:00:01'})
+EVENT ofp_event->Firewall EventOFPPacketIn
+PACKET_IN dpid=1 in=1 src=00:00:00:00:00:01 dst=00:00:00:00:00:04 type=0x0800 out=FLOOD
+[D] PACKET_OUT enviado dpid=1
+EVENT ofp_event->Firewall EventOFPPacketIn
+PACKET_IN dpid=1 in=1 src=00:00:00:00:00:01 dst=00:00:00:00:00:04 type=0x0800 out=FLOOD
+[D] PACKET_OUT enviado dpid=1
+EVENT ofp_event->Firewall EventOFPPacketIn
+PACKET_IN dpid=1 in=1 src=00:00:00:00:00:01 dst=00:00:00:00:00:04 type=0x0806 out=FLOOD
+[D] PACKET_OUT enviado dpid=1
+EVENT ofp_event->Firewall EventOFPPacketIn
+PACKET_IN dpid=1 in=1 src=00:00:00:00:00:01 dst=00:00:00:00:00:04 type=0x0806 out=FLOOD
+[D] PACKET_OUT enviado dpid=1
+EVENT ofp_event->Firewall EventOFPPacketIn
+PACKET_IN dpid=1 in=1 src=00:00:00:00:00:01 dst=ff:ff:ff:ff:ff:ff type=0x0806 out=FLOOD
+[D] PACKET_OUT enviado dpid=1
+EVENT ofp_event->Firewall EventOFPPacketIn
+PACKET_IN dpid=1 in=2 src=00:00:00:00:00:02 dst=00:00:00:00:00:01 type=0x0806 out=1
+[D] PACKET_OUT enviado dpid=1
+EVENT ofp_event->Firewall EventOFPPacketIn
+PACKET_IN dpid=1 in=1 src=00:00:00:00:00:01 dst=00:00:00:00:00:02 type=0x0800 out=2
+[D] PACKET_OUT enviado dpid=1
+EVENT ofp_event->Firewall EventOFPPacketIn
+PACKET_IN dpid=1 in=1 src=00:00:00:00:00:01 dst=00:00:00:00:00:04 type=0x0806 out=FLOOD
+[D] PACKET_OUT enviado dpid=1
+EVENT ofp_event->Firewall EventOFPFlowRemoved
+FLOW_REMOVED s1 tabela=1 motivo=IDLE_TIMEOUT pacotes=4 bytes=336 duracao=35s match=OFPMatch(oxm_fields={'in_port': 3, 'eth_src': '00:00:00:00:00:04', 'eth_dst': '00:00:00:00:00:01'})
+EVENT ofp_event->Firewall EventOFPFlowRemoved
+FLOW_REMOVED s2 tabela=1 motivo=IDLE_TIMEOUT pacotes=3 bytes=238 duracao=35s match=OFPMatch(oxm_fields={'in_port': 3, 'eth_src': '00:00:00:00:00:01', 'eth_dst': '00:00:00:00:00:04'})
+EVENT ofp_event->Firewall EventOFPPortStatus
+PORT_STATUS s1 porta=3 motivo=MODIFY estado=DOWN
+LIMPEZA s1 porta=3 macs_removidos=[] DELETE tabela=1 out_port=3
+EVENT ofp_event->Firewall EventOFPPortStatus
+PORT_STATUS s2 porta=3 motivo=MODIFY estado=UP
+LIMPEZA s2 porta=3 macs_removidos=[] DELETE tabela=1 out_port=3
+EVENT ofp_event->Firewall EventOFPPortStatus
+PORT_STATUS s1 porta=3 motivo=MODIFY estado=UP
+LIMPEZA s1 porta=3 macs_removidos=[] DELETE tabela=1 out_port=3
+EVENT ofp_event->Firewall EventOFPPacketIn
+PACKET_IN dpid=1 in=1 src=00:00:00:00:00:01 dst=ff:ff:ff:ff:ff:ff type=0x0806 out=FLOOD
+[D] PACKET_OUT enviado dpid=1
+EVENT ofp_event->Firewall EventOFPPacketIn
+PACKET_IN dpid=2 in=3 src=00:00:00:00:00:01 dst=ff:ff:ff:ff:ff:ff type=0x0806 out=FLOOD
+[D] PACKET_OUT enviado dpid=2
+EVENT ofp_event->Firewall EventOFPPacketIn
+PACKET_IN dpid=2 in=2 src=00:00:00:00:00:04 dst=00:00:00:00:00:01 type=0x0806 out=3
+[D] PACKET_OUT enviado dpid=2
+EVENT ofp_event->Firewall EventOFPPacketIn
+PACKET_IN dpid=1 in=3 src=00:00:00:00:00:04 dst=00:00:00:00:00:01 type=0x0806 out=1
+[D] PACKET_OUT enviado dpid=1
+EVENT ofp_event->Firewall EventOFPPacketIn
+PACKET_IN dpid=1 in=1 src=00:00:00:00:00:01 dst=00:00:00:00:00:04 type=0x0800 out=3
+[D] PACKET_OUT enviado dpid=1
+EVENT ofp_event->Firewall EventOFPPacketIn
+PACKET_IN dpid=2 in=3 src=00:00:00:00:00:01 dst=00:00:00:00:00:04 type=0x0800 out=2
+[D] PACKET_OUT enviado dpid=2
+EVENT ofp_event->Firewall EventOFPPacketIn
+PACKET_IN dpid=1 in=1 src=00:00:00:00:00:01 dst=ff:ff:ff:ff:ff:ff type=0x0806 out=FLOOD
+[D] PACKET_OUT enviado dpid=1
+EVENT ofp_event->Firewall EventOFPPacketIn
+PACKET_IN dpid=2 in=3 src=00:00:00:00:00:01 dst=ff:ff:ff:ff:ff:ff type=0x0806 out=FLOOD
+[D] PACKET_OUT enviado dpid=2
+EVENT ofp_event->Firewall EventOFPPacketIn
+PACKET_IN dpid=2 in=1 src=00:00:00:00:00:03 dst=00:00:00:00:00:01 type=0x0806 out=3
+[D] PACKET_OUT enviado dpid=2
+EVENT ofp_event->Firewall EventOFPPacketIn
+PACKET_IN dpid=1 in=3 src=00:00:00:00:00:03 dst=00:00:00:00:00:01 type=0x0806 out=1
+[D] PACKET_OUT enviado dpid=1
+EVENT ofp_event->Firewall EventOFPPacketIn
+PACKET_IN dpid=1 in=1 src=00:00:00:00:00:01 dst=00:00:00:00:00:03 type=0x0800 out=3
+[D] PACKET_OUT enviado dpid=1
+EVENT ofp_event->Firewall EventOFPPacketIn
+PACKET_IN dpid=2 in=3 src=00:00:00:00:00:01 dst=00:00:00:00:00:03 type=0x0800 out=1
+[D] PACKET_OUT enviado dpid=2
+EVENT ofp_event->Firewall EventOFPFlowRemoved
+EVENT ofp_event->Firewall EventOFPFlowRemoved
+FLOW_REMOVED s1 tabela=1 motivo=IDLE_TIMEOUT pacotes=3 bytes=238 duracao=35s match=OFPMatch(oxm_fields={'in_port': 2, 'eth_src': '00:00:00:00:00:02', 'eth_dst': '00:00:00:00:00:01'})
+FLOW_REMOVED s1 tabela=1 motivo=IDLE_TIMEOUT pacotes=2 bytes=140 duracao=35s match=OFPMatch(oxm_fields={'in_port': 1, 'eth_src': '00:00:00:00:00:01', 'eth_dst': '00:00:00:00:00:02'})
+EVENT ofp_event->Firewall EventOFPFlowRemoved
+EVENT ofp_event->Firewall EventOFPFlowRemoved
+EVENT ofp_event->Firewall EventOFPFlowRemoved
+EVENT ofp_event->Firewall EventOFPFlowRemoved
+FLOW_REMOVED s1 tabela=1 motivo=IDLE_TIMEOUT pacotes=4 bytes=336 duracao=35s match=OFPMatch(oxm_fields={'in_port': 3, 'eth_src': '00:00:00:00:00:04', 'eth_dst': '00:00:00:00:00:01'})
+FLOW_REMOVED s1 tabela=1 motivo=IDLE_TIMEOUT pacotes=3 bytes=238 duracao=35s match=OFPMatch(oxm_fields={'in_port': 1, 'eth_src': '00:00:00:00:00:01', 'eth_dst': '00:00:00:00:00:04'})
+FLOW_REMOVED s2 tabela=1 motivo=IDLE_TIMEOUT pacotes=4 bytes=336 duracao=35s match=OFPMatch(oxm_fields={'in_port': 2, 'eth_src': '00:00:00:00:00:04', 'eth_dst': '00:00:00:00:00:01'})
+FLOW_REMOVED s2 tabela=1 motivo=IDLE_TIMEOUT pacotes=3 bytes=238 duracao=35s match=OFPMatch(oxm_fields={'in_port': 3, 'eth_src': '00:00:00:00:00:01', 'eth_dst': '00:00:00:00:00:04'})
+EVENT ofp_event->Firewall EventOFPFlowRemoved
+EVENT ofp_event->Firewall EventOFPFlowRemoved
+EVENT ofp_event->Firewall EventOFPFlowRemoved
+EVENT ofp_event->Firewall EventOFPFlowRemoved
+FLOW_REMOVED s2 tabela=1 motivo=IDLE_TIMEOUT pacotes=11 bytes=1022 duracao=39s match=OFPMatch(oxm_fields={'in_port': 1, 'eth_src': '00:00:00:00:00:03', 'eth_dst': '00:00:00:00:00:01'})
+FLOW_REMOVED s2 tabela=1 motivo=IDLE_TIMEOUT pacotes=10 bytes=924 duracao=39s match=OFPMatch(oxm_fields={'in_port': 3, 'eth_src': '00:00:00:00:00:01', 'eth_dst': '00:00:00:00:00:03'})
+FLOW_REMOVED s1 tabela=1 motivo=IDLE_TIMEOUT pacotes=11 bytes=1022 duracao=39s match=OFPMatch(oxm_fields={'in_port': 3, 'eth_src': '00:00:00:00:00:03', 'eth_dst': '00:00:00:00:00:01'})
+FLOW_REMOVED s1 tabela=1 motivo=IDLE_TIMEOUT pacotes=10 bytes=924 duracao=39s match=OFPMatch(oxm_fields={'in_port': 1, 'eth_src': '00:00:00:00:00:01', 'eth_dst': '00:00:00:00:00:03'})

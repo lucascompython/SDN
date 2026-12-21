@@ -203,7 +203,7 @@ mininet> h1 ping -c 3 h4
 
 Cada _table-miss_ registou mais dois pacotes e 196 bytes. No final do log, identifiquei quatro `PACKET_IN` IPv4, dois por switch, com as mesmas portas de saída do excerto de B.2. Logo no primeiro pedido, o controlador escolheu a porta 3 em s1 e a porta 2 em s2 sem recorrer a FLOOD. Assim, confirmei que as regras expiraram nos switches enquanto o Ryu manteve as associações MAC–porta em `mac_to_port`.
 
-# Parte C - Firewall proativa com política em JSON
+# Parte C
 
 Adaptei o switch de aprendizagem da Parte B em [apps/firewall.py](apps/firewall.py). Separei as regras de bloqueio do código em [politicas/firewall.json](politicas/firewall.json). Para o ensaio inicial usei a seguinte política.
 
@@ -301,3 +301,76 @@ A ACL filtra IPv4 (`0x0800`), pelo que as tramas ARP passaram para a tabela 1. O
 **Como remover as regras antigas sem reiniciar o Mininet?** As regras da ACL não têm temporizador de expiração. Alterar a origem cria um critério diferente, pelo que a nova regra pode coexistir com a anterior. Para corrigir este caso, enviaria a cada switch um `OFPFlowMod` com `OFPFC_DELETE_STRICT`, tabela 0, prioridade 100 e os critérios exatos da regra ICMP antiga, com `OFPP_ANY` e `OFPG_ANY`. Manteria a regra de passagem e a tabela 1 intactas.
 
 Para automatizar futuras atualizações, atribuiria um `cookie` próprio a cada versão da ACL. Instalaria a nova política, confirmaria o processamento com uma barreira OpenFlow e removeria a versão anterior com `OFPFC_DELETE`, `cookie` e `cookie_mask` na tabela 0. No ensaio, todas as entradas tinham `cookie=0x0`, pelo que esse valor, por si só, não distinguia as regras antigas das novas.
+
+# Parte D
+
+Acrescentei a [apps/firewall.py](apps/firewall.py) o tratamento de `PORT_STATUS` e `FLOW_REMOVED`. Ativei a flag `OFPFF_SEND_FLOW_REM` nas regras aprendidas da tabela 1 e confirmei a presença de `send_flow_rem` no resultado de `dump-flows`. Guardei um [excerto do log](logs/ryu.log) com os eventos e as operações de limpeza.
+
+```bash
+# Terminal 1, em ~/SDN
+mkdir -p lab3/logs
+ryu-manager --verbose --ofp-tcp-listen-port 6653 --log-file lab3/logs/ryu.log lab3/apps/firewall.py
+
+# Terminal 2, em ~/SDN
+sudo python3 lab3/topologias/lab3.py
+```
+
+## D.1 - Queda e recuperação da ligação entre s1 e s2
+
+Gerei tráfego entre h1 e h4 antes de desligar a ligação. Nos dois switches, a porta 3 liga ao outro switch. Usei h2, que está ligado ao mesmo switch que h1, para confirmar que a comunicação local se mantinha.
+
+| Estado da ligação      | Comando no Mininet     | Respostas | Perdas |
+| ---------------------- | ---------------------- | --------: | -----: |
+| Inicial                | `h1 ping -c 3 h4`      |       3/3 |     0% |
+| Após `link s1 s2 down` | `h1 ping -c 2 -W 1 h4` |       0/2 |   100% |
+| Ainda desligada        | `h1 ping -c 2 h2`      |       2/2 |     0% |
+| Após `link s1 s2 up`   | `h1 ping -c 3 h4`      |       3/3 |     0% |
+
+Selecionei as linhas de `PORT_STATUS` pela ordem em que surgiram no log.
+
+```text
+PORT_STATUS s1 porta=3 motivo=MODIFY estado=UP
+PORT_STATUS s1 porta=3 motivo=MODIFY estado=DOWN
+PORT_STATUS s2 porta=3 motivo=MODIFY estado=UP
+PORT_STATUS s2 porta=3 motivo=MODIFY estado=DOWN
+PORT_STATUS s1 porta=3 motivo=MODIFY estado=DOWN
+PORT_STATUS s2 porta=3 motivo=MODIFY estado=UP
+PORT_STATUS s1 porta=3 motivo=MODIFY estado=UP
+```
+
+O Ryu recebeu várias notificações `MODIFY` para a mesma porta. A aplicação faz a limpeza a cada notificação. No primeiro evento registado para a porta 3 de cada switch, removi a associação de h4 em s1 e a de h1 em s2. Nas notificações seguintes, a lista de MACs a remover já estava vazia.
+
+```text
+LIMPEZA s1 porta=3 macs_removidos=['00:00:00:00:00:04'] DELETE tabela=1 out_port=3
+LIMPEZA s2 porta=3 macs_removidos=['00:00:00:00:00:01'] DELETE tabela=1 out_port=3
+FLOW_REMOVED s1 tabela=1 motivo=DELETE pacotes=3 bytes=238 duracao=14s match=OFPMatch(oxm_fields={'in_port': 1, 'eth_src': '00:00:00:00:00:01', 'eth_dst': '00:00:00:00:00:04'})
+FLOW_REMOVED s2 tabela=1 motivo=DELETE pacotes=4 bytes=336 duracao=15s match=OFPMatch(oxm_fields={'in_port': 2, 'eth_src': '00:00:00:00:00:04', 'eth_dst': '00:00:00:00:00:01'})
+```
+
+Comparei a tabela 1 antes e depois da queda com `sh ovs-ofctl -O OpenFlow13 dump-flows s1 table=1` e repeti a consulta para s2. Em s1 desapareceu a regra h1 → h4 e em s2 desapareceu a regra h4 → h1. Ambas usavam a porta 3 como **saída**. As regras que usavam essa porta como **entrada** permaneceram instaladas e expiraram por inatividade aos 35 s de duração. O filtro `out_port=3` explica a diferença.
+
+## D.2 - Expiração e volume de tráfego
+
+Executei `h1 ping -c 10 h3` e recebi as dez respostas em cerca de 9,2 s. Após `sh sleep 45`, consultei novamente os dois switches. Em cada um restavam as duas regras de bloqueio, a passagem para a tabela 1 e a regra _table-miss_ dessa tabela.
+
+```text
+FLOW_REMOVED s1 tabela=1 motivo=IDLE_TIMEOUT pacotes=11 bytes=1022 duracao=39s match=OFPMatch(oxm_fields={'in_port': 3, 'eth_src': '00:00:00:00:00:03', 'eth_dst': '00:00:00:00:00:01'})
+FLOW_REMOVED s1 tabela=1 motivo=IDLE_TIMEOUT pacotes=10 bytes=924 duracao=39s match=OFPMatch(oxm_fields={'in_port': 1, 'eth_src': '00:00:00:00:00:01', 'eth_dst': '00:00:00:00:00:03'})
+```
+
+| Sentido | Pacotes por switch | Bytes por switch | Duração da regra |
+| ------- | -----------------: | ---------------: | ---------------: |
+| h1 → h3 |                 10 |              924 |             39 s |
+| h3 → h1 |                 11 |             1022 |             39 s |
+
+Obtive os mesmos valores em s1 e s2. Em s1, as duas regras contabilizaram **21 pacotes e 1946 bytes**. Como o tráfego atravessou ambos os switches, somar os contadores dos dois duplicaria a contagem. Os critérios das regras são Ethernet, pelo que os contadores podem incluir ARP além de ICMP.
+
+Os 39 s representam o tempo total desde a instalação da regra. O `idle_timeout=30` conta a partir da última utilização. Os cerca de 9 s de tráfego seguidos de 30 s sem correspondências explicam a duração observada.
+
+## D.3 - O que aconteceria sem a limpeza no PORT_STATUS?
+
+Sem a limpeza, o controlador manteria os MACs associados à porta antiga e os switches poderiam continuar a selecionar essa saída para tramas que correspondessem às regras existentes. Nessa situação, o tráfego poderia perder-se sem gerar novos `PACKET_IN`, atrasando a aprendizagem de uma nova localização.
+
+Os 30 s são de **inatividade**. Se continuarem a chegar tramas que correspondam à regra, esta pode permanecer instalada durante mais de 30 s, mesmo que a saída esteja indisponível. Além disso, a expiração no switch não apaga por si só o MAC no controlador. Por isso, removi tanto as associações MAC–porta como as regras de saída afetadas.
+
+Nesta topologia há uma única ligação entre s1 e s2. A limpeza evita reutilizar decisões desatualizadas, mas a comunicação entre switches só pode ser restabelecida quando a ligação voltar a estar ativa.
