@@ -202,3 +202,102 @@ mininet> h1 ping -c 3 h4
 | Após repetir o ping           |                            2 |                               20 |                           1344 |
 
 Cada _table-miss_ registou mais dois pacotes e 196 bytes. No final do log, identifiquei quatro `PACKET_IN` IPv4, dois por switch, com as mesmas portas de saída do excerto de B.2. Logo no primeiro pedido, o controlador escolheu a porta 3 em s1 e a porta 2 em s2 sem recorrer a FLOOD. Assim, confirmei que as regras expiraram nos switches enquanto o Ryu manteve as associações MAC–porta em `mac_to_port`.
+
+# Parte C - Firewall proativa com política em JSON
+
+Adaptei o switch de aprendizagem da Parte B em [apps/firewall.py](apps/firewall.py). Separei as regras de bloqueio do código em [politicas/firewall.json](politicas/firewall.json). Para o ensaio inicial usei a seguinte política.
+
+```json
+[
+    {
+        "proto": "tcp",
+        "src": "10.0.0.1",
+        "dst": "10.0.0.3",
+        "dst_port": 22,
+        "action": "deny"
+    },
+    { "proto": "icmp", "src": "10.0.0.2", "dst": "10.0.0.4", "action": "deny" }
+]
+```
+
+Iniciei o Ryu e o Mininet em terminais separados a partir de `~/SDN`.
+
+```bash
+# Terminal 1
+ryu-manager --verbose --ofp-tcp-listen-port 6653 lab3/apps/firewall.py
+
+# Terminal 2
+sudo python3 lab3/topologias/lab3.py
+```
+
+## C.1 - Testes e contadores da tabela 0
+
+Antes de gerar tráfego, confirmei com `dump-flows` que cada switch tinha duas regras de bloqueio, uma passagem para a tabela 1 e uma _table-miss_ nessa tabela. Todos os contadores estavam a zero.
+
+Iniciei um servidor HTTP na porta TCP 22 de h3. Assim, consegui testar a filtragem pela porta de destino sem depender de um serviço SSH.
+
+```text
+mininet> h3 python3 -m http.server 22 &
+```
+
+| Comando no Mininet         | Resultado observado                               |
+| -------------------------- | ------------------------------------------------- |
+| `h1 curl -m 3 10.0.0.3:22` | A ligação expirou ao fim de 3001 ms.              |
+| `h2 curl -m 3 10.0.0.3:22` | Recebi a página HTML com a listagem do diretório. |
+| `h2 ping -c 2 h4`          | Perdi os dois pedidos (100% de perdas).           |
+| `h1 ping -c 2 h4`          | Recebi as duas respostas em 23,2 ms e 0,243 ms.   |
+
+```text
+mininet> sh ovs-ofctl -O OpenFlow13 dump-flows s1 table=0
+mininet> sh ovs-ofctl -O OpenFlow13 dump-flows s2 table=0
+```
+
+| Regra da tabela 0          | s1 · pacotes | s1 · bytes | s2 · pacotes | s2 · bytes |
+| -------------------------- | -----------: | ---------: | -----------: | ---------: |
+| DROP TCP h1 → h3, porta 22 |            2 |        148 |            0 |          0 |
+| DROP ICMP h2 → h4          |            2 |        196 |            0 |          0 |
+| GOTO_TABLE:1               |           28 |       2455 |           28 |       2455 |
+
+Os dois emissores estão ligados a s1. As regras de prioridade 100 descartaram os quatro pacotes nesse switch, antes de atravessarem a ligação para s2. O acesso de h2 ao mesmo servidor confirmou que o serviço estava disponível durante o teste.
+
+## C.2 - Porque é que a ACL é proativa e o encaminhamento é reativo?
+
+Instalei a ACL na tabela 0 quando cada switch se ligou ao Ryu. A política já era conhecida, pelo que o switch pôde descartar o primeiro pacote proibido sem consultar o controlador. As regras de bloqueio têm prioridade 100 e uma lista de instruções vazia. A regra de prioridade 0 encaminha o restante tráfego para a tabela 1.
+
+Na tabela 1, o controlador aprende a localização dos hosts à medida que recebe eventos `PACKET_IN`. Quando conhece a porta de destino, instala uma regra de prioridade 1 com `idle_timeout=30`. Assim, só ocupo espaço com os fluxos observados e o switch encaminha localmente as tramas seguintes. Mesmo quando já existe uma regra para um par de endereços MAC, a ACL continua a ser aplicada primeiro.
+
+Confirmei a separação com `dump-flows` na tabela 1. Por exemplo, no sentido h1 → h4 observei a saída pela porta 3 de s1 e pela porta 2 de s2. A _table-miss_ desta tabela contabilizou 10 pacotes e 508 bytes em cada switch.
+
+## C.3 - O que acontece às regras antigas quando reinicio o controlador?
+
+Mantive o Mininet em execução, parei o Ryu e alterei apenas o campo `src` da regra ICMP de `10.0.0.2` para `10.0.0.1`. Reiniciei o controlador com o mesmo comando. O log confirmou a leitura de duas regras.
+
+```text
+[C] 2 regras lidas de /home/mininet/SDN/lab3/politicas/firewall.json
+[C] dpid=1 ACL enviada (tabela 0), table-miss enviada (tabela 1)
+[C] dpid=2 ACL enviada (tabela 0), table-miss enviada (tabela 1)
+```
+
+Encontrei **três regras de bloqueio em cada switch**. Em s1, a regra ICMP de h2 já tinha 279,642 s e a nova regra de h1 tinha apenas 9,134 s. Em s2, as durações eram 284,333 s e 13,811 s, respetivamente. A regra TCP manteve os mesmos critérios e a mesma prioridade, pelo que a sua reinstalação não criou uma segunda entrada.
+
+Repeti os dois pings. Tanto `h2 ping -c 2 h4` como `h1 ping -c 2 h4` deram 100% de perdas. Comparei os contadores de s1 imediatamente antes e depois destes testes.
+
+| Regra em s1           | Pacotes antes | Pacotes depois | Variação |
+| --------------------- | ------------: | -------------: | -------: |
+| TCP h1 → h3, porta 22 |             2 |              2 |        0 |
+| ICMP h2 → h4 (antiga) |             2 |              4 |       +2 |
+| ICMP h1 → h4 (nova)   |             0 |              2 |       +2 |
+| GOTO_TABLE:1          |            28 |             32 |       +4 |
+
+O aumento de 2 para 4 pacotes na regra antiga demonstrou que continuava a bloquear h2. O Ryu recebeu apenas eventos ARP (`0x0806`) durante esta repetição. Exemplos do log de s1 permitem distinguir o destino Ethernet da decisão de saída.
+
+```text
+PACKET_IN dpid=1 in=2 src=00:00:00:00:00:02 dst=00:00:00:00:00:04 type=0x0806 out=FLOOD
+PACKET_IN dpid=1 in=1 src=00:00:00:00:00:01 dst=00:00:00:00:00:04 type=0x0806 out=3
+```
+
+A ACL filtra IPv4 (`0x0800`), pelo que as tramas ARP passaram para a tabela 1. Os quatro pacotes adicionais nessa passagem totalizaram 168 bytes, correspondentes a quatro tramas de 42 bytes. Após o reinício, o Ryu ainda desconhecia a porta de h4 quando recebeu a primeira trama de h2. Por isso, escolheu FLOOD mesmo com um MAC de destino unicast. Depois de aprender a porta de h4, já conseguiu enviar a trama de h1 pela porta 3.
+
+**Como remover as regras antigas sem reiniciar o Mininet?** As regras da ACL não têm temporizador de expiração. Alterar a origem cria um critério diferente, pelo que a nova regra pode coexistir com a anterior. Para corrigir este caso, enviaria a cada switch um `OFPFlowMod` com `OFPFC_DELETE_STRICT`, tabela 0, prioridade 100 e os critérios exatos da regra ICMP antiga, com `OFPP_ANY` e `OFPG_ANY`. Manteria a regra de passagem e a tabela 1 intactas.
+
+Para automatizar futuras atualizações, atribuiria um `cookie` próprio a cada versão da ACL. Instalaria a nova política, confirmaria o processamento com uma barreira OpenFlow e removeria a versão anterior com `OFPFC_DELETE`, `cookie` e `cookie_mask` na tabela 0. No ensaio, todas as entradas tinham `cookie=0x0`, pelo que esse valor, por si só, não distinguia as regras antigas das novas.
